@@ -285,7 +285,7 @@ function shell(inner){
  const co=S.cfg.nom||'BTP MANAGER';
  const logo=S.cfg.logoId?`<img src="/_blob/${esc(S.cfg.logoId)}" alt="" width="40" height="40" style="border-radius:9px;object-fit:contain;background:#fff">`:LOGO;
  return `<div class="app${S.drawer?' open':''}${S.collapsed?' coll':''}"><div class="scrim" id="scrim"></div><aside class="side" aria-label="Menu"><div class="brand"><div style="flex:1"><div class="logobox">${S.cfg.logoId?`<img src="/_blob/${esc(S.cfg.logoId)}" alt="${esc(co)}" style="width:170px;height:auto;display:block">`:LOGOIMG(170)}</div><small style="display:block;margin-top:6px">${t('app')}</small></div><button class="ib xclose" id="mnux" aria-label="${isAr()?'إغلاق':'Fermer le menu'}">${ic('x')}</button></div><nav class="nav">${nav}</nav>
- <div class="me" data-go="profile"><img src="${esc(S.me.avatarUrl)}" alt=""><div><b>${esc(S.me.name||'—')}</b><small>${t('r_'+S.role)}</small></div></div></aside>
+ <div class="me" data-go="profile"><img src="${esc(S.me.avatarUrl)}" alt=""><div><b>${esc(dispName(S.me.id,S.me.name)||'—')}</b><small>${t('r_'+S.role)}</small></div></div></aside>
  <div><header class="top"><button class="ib" id="mnu" aria-label="${isAr()?'القائمة':'Menu'}" aria-expanded="${S.drawer?'true':'false'}">${ic(S.collapsed?'panel-left-open':'panel-left')}</button><div class="search">${ic('search')}<input id="gq" type="text" placeholder="${t('search')}" value="${esc(S.q)}" autocomplete="off" aria-label="${t('search')}"><div id="gres"></div></div>
  <button class="ib lngb" id="lng" title="${t('lang')}" aria-label="${t('lang')}">${ic('languages')}<b style="font-size:12px">${L==='ar'?'FR':'ع'}</b></button>
  <button class="ib" id="skn" aria-label="${isAr()?'تغيير المظهر':'Changer de thème'}" title="${document.documentElement.dataset.skin==='terra'?'Terracotta':'Bleu nuit'}">${ic('palette')}</button>
@@ -349,6 +349,7 @@ function vDash(){
  <section class="card"><h2>${t('act')}</h2><ul class="feed">${act.length?act.map(j=>`<li>${ic(icA[j.a]||'circle')}<div>${esc(actLabel(j))}<small>${esc(fdt(j.at))} · <span data-uid="${esc(j.uid)}">${esc(pname(j.uid))}</span></small></div></li>`).join(''):`<li>${t('none')}</li>`}</ul></section></div>`;
 }
 function actLabel(j){const m={create:['Chantier créé','إنشاء ورش'],update:['Chantier modifié','تعديل ورش'],delete:['Chantier supprimé','حذف ورش'],upload:['Fichier ajouté','إضافة ملف'],role:['Droits modifiés','تعديل الصلاحيات'],config:['Paramètres modifiés','تعديل الإعدادات']}[j.a]||[j.a,j.a];return m[L==='ar'?1:0]+(j.ref?' · '+j.ref:'')}
+function dispName(id,n){return id&&((S.me.isOwner&&id===S.me.id)||id===S.cfg.ownerId)?(S.cfg.adminNom||'S@MGO'):n}
 function pname(id){return (S.profiles[id]&&S.profiles[id].name)||(L==='ar'?'مستخدم':'Utilisateur')}
 function emptyC(){return `<div class="card empty">${ic('hard-hat')}<p>${t('noc')}</p>${can.editC()?`<div class="row" style="justify-content:center"><button class="btn pri" data-go="new">${ic('plus')}${t('newc')}</button><button class="btn" data-go="guide">${ic('graduation-cap')}${tt(['Voir un exemple de A à Z','مثال كامل'])}</button></div>`:''}</div>`}
 function tagS(c){return `<span class="tag t-${esc(c.statut||'prep')}">${t(c.statut||'prep')}</span>${isLate(c)?` <span class="tag t-late">${t('late')}</span>`:''}${c.demo?` <span class="tag t-demo">${t('demo')}</span>`:''}`}
@@ -402,7 +403,7 @@ function vForm(){
 function vUsers(){
  const ids=Object.keys(S.membres);if(S.me.id&&!ids.includes(S.me.id))ids.unshift(S.me.id);
  const rows=ids.map(id=>{const m=S.membres[id]||{};const p=S.profiles[id]||{};const self=id===S.me.id;const r=self&&S.me.isOwner?'admin':(m.role||'cons');const acc=Array.isArray(m.chantiers)?m.chantiers:[];
-  return `<tr><td><img src="${esc(p.avatarUrl||'')}" alt=""><span data-uid="${esc(id)}">${esc(p.name||pname(id))}</span>${self?` <span class="tag t-prep">${L==='ar'?'أنت':'vous'}</span>`:''}</td>
+  return `<tr><td><img src="${esc(p.avatarUrl||'')}" alt=""><span data-uid="${esc(id)}">${esc(dispName(id,p.name||pname(id)))}</span>${self?` <span class="tag t-prep">${L==='ar'?'أنت':'vous'}</span>`:''}</td>
   <td>${can.users()&&!(self&&S.me.isOwner)?`<select data-role="${esc(id)}" aria-label="${t('role')}">${ROLES.map(x=>opt(x,t('r_'+x),r)).join('')}</select>`:t('r_'+r)}</td>
   <td>${['admin','dir'].includes(r)?t('allc'):can.users()?`<div class="chk">${S.chantiers.map(c=>`<label><input type="checkbox" data-acc="${esc(id)}" value="${esc(c.id)}" ${acc.includes(c.id)?'checked':''}> ${esc(c.code)}</label>`).join('')||'—'}</div><small style="color:var(--soft)">${acc.length?'':t('allc')}</small>`:(acc.length?acc.map(x=>esc((S.chantiers.find(c=>c.id===x)||{}).code||'')).join(', '):t('allc'))}</td>
   <td>${can.users()&&!self?`<label class="chk"><input type="checkbox" data-act="${esc(id)}" ${m.actif!==false?'checked':''}> ${L==='ar'?'نشط':'Actif'}</label>`:''}</td></tr>`}).join('');
@@ -1139,7 +1140,7 @@ function render(){
 }
 async function resolveNames(){if(!user)return;const ids=[...new Set([...Object.keys(S.membres),...S.journal.map(j=>j.uid)].filter(Boolean))];if(!ids.length)return;
  const ps=await user.profiles(ids);let ch=false;for(const id of ids){const p=ps[id];if(p&&(!S.profiles[id]||S.profiles[id].name!==p.name)){S.profiles[id]=p;ch=true}}
- if(ch)document.querySelectorAll('[data-uid]').forEach(e=>{const p=S.profiles[e.dataset.uid];if(p&&p.name)e.textContent=p.name});
+ if(ch)document.querySelectorAll('[data-uid]').forEach(e=>{const p=S.profiles[e.dataset.uid];if(p&&p.name)e.textContent=dispName(e.dataset.uid,p.name)});
  if(ch&&S.view==='users')render();}
 
 function soft(){if(['form','settings','emp','mf','recep','exports'].includes(S.view)){const a=document.activeElement;if(a&&a.closest&&a.closest('form'))return}render()}
@@ -1419,7 +1420,7 @@ render();
  const err=x=>{clearTimeout(timer);S.loaded=true;toast((L==='ar'?'خطأ في البيانات: ':'Erreur de données : ')+(x.message||x.code),1);render()};
  db.collection('chantiers').onSnapshot(s=>{S.chantiers=s.docs.map(d=>({id:d.id,...d.data()}));if(!a++)done();else soft()},err);
  db.collection('membres').onSnapshot(s=>{S.membres=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(!b++)done();else soft()},err);
- db.doc('config/entreprise').onSnapshot(s=>{S.cfg=s.exists?s.data():{};if(!c++)done();else soft()},err);
+ db.doc('config/entreprise').onSnapshot(s=>{S.cfg=s.exists?s.data():{};if(S.me&&S.me.isOwner&&S.me.id&&S.cfg.ownerId!==S.me.id){try{db.doc('config/entreprise').set({...S.cfg,ownerId:S.me.id})}catch(e){}}if(!c++)done();else soft()},err);
  db.collection('employes').onSnapshot(s=>{S.employes=s.docs.map(d=>({id:d.id,...d.data()}));if(S.loaded)soft()},err);
  db.collection('paies').onSnapshot(s=>{S.paies=s.docs.map(d=>({id:d.id,...d.data()}));if(S.loaded)soft()},err);
  db.collection('imports').onSnapshot(s=>{S.imports=s.docs.map(d=>({id:d.id,...d.data()}));if(S.loaded)soft()},err);
