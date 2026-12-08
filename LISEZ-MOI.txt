@@ -1,57 +1,64 @@
-SAMGO BTP Manager – version autonome (hors ligne)
-==================================================
-Version du 08/12/2026 – ajouts : sous-traitance, cautions bancaires, trésorerie,
-frais du matériel, congés et absences, planning des équipes (glisser-déposer),
-historique des affectations, comptes avec code d'accès, sauvegarde / restauration,
-favoris, recherche globale, nouvelles alertes et nouveaux rapports.
+SAMGO Chantier – version CHEF DE CHANTIER (hors ligne)
+=======================================================
+Version simplifiée de SAMGO BTP pour le chef de chantier de chaque projet :
+  - Main-d'œuvre : personnel, pointage, import Excel de la pointeuse, paie, planning des
+    équipes, congés et absences
+  - Achats et stock : matériaux, entrées / sorties / transferts / inventaires,
+    fournisseurs, commandes et réceptions
+  - Paie Chantier
+  - Envoyer / recevoir : échange de fichiers avec le bureau (SAMGO BTP complet)
+Les finances (budget, factures, dépenses, trésorerie…) ne sont pas dans cette version.
 
-CONTENU DU DOSSIER (tout doit être envoyé sur GitHub, sans rien oublier) :
-  index.html  local.js  sw.js  manifest.json  fonts.css  LISEZ-MOI.txt
-  dossiers : lib/  fonts/  icons/
+CONTENU DU DOSSIER (tout envoyer sur GitHub, sans rien oublier) :
+  index.html  mode.js  local.js  sw.js  manifest.json  fonts.css  LISEZ-MOI.txt
+  dossiers : lib/  fonts/  icons/  aide/
+  mode.js est le fichier qui fait de cette copie la version « chef de chantier ».
 
-MISE À JOUR sur github.com (depuis le PC) :
-0. AVANT TOUT : dans l'application actuelle, menu Sauvegarde (ou Paramètres),
-   « Sauvegarder maintenant ». Gardez le fichier .json.
-1. Ouvrir https://github.com/abouniama/samgo-btp
-2. Add file > Upload files
-3. Glisser TOUT le contenu de ce dossier (fichiers + dossiers lib, fonts, icons).
-   Ne jamais envoyer index.html tout seul : il a besoin de local.js et des autres fichiers.
-4. Commit changes. Attendre 1 à 2 minutes (onglet Actions).
-5. Ouvrir https://abouniama.github.io/samgo-btp/ puis recharger 2 fois (Ctrl+Maj+R).
-   Sur téléphone : fermer complètement l'application et la rouvrir (2 fois si besoin).
-   Les données déjà saisies sont conservées : elles restent dans l'appareil.
+MISE EN LIGNE (une seule fois) – dans un DÉPÔT GITHUB SÉPARÉ :
+1. Sur github.com : New repository > nom : samgo-chantier > Public > Create.
+2. Add file > Upload files : glisser TOUT le contenu de ce dossier > Commit changes.
+3. Settings > Pages > Branch : main / (root) > Save. Attendre 1 à 2 minutes.
+4. Adresse à donner aux chefs de chantier : https://abouniama.github.io/samgo-chantier/
+5. Sur le téléphone du chef : ouvrir l'adresse dans Chrome > menu ⋮ > « Ajouter à l'écran
+   d'accueil » (ou « Installer l'application »).
+NE PAS mettre ces fichiers dans le dépôt samgo-btp : ils remplaceraient la version complète.
+Les deux versions gardent leurs données séparément, même sur le même téléphone.
 
-DONNÉES
-  Elles sont enregistrées dans le navigateur de chaque appareil (pas de serveur).
-  Un appareil ne voit pas les saisies d'un autre appareil : pour passer d'un appareil
-  à l'autre, sauvegarder sur le premier puis restaurer sur le second.
+DÉMARRER UN CHANTIER
+  Au bureau (SAMGO BTP complet) : Administration > Échanges chantiers > cocher le chantier >
+  Excel. Envoyer le fichier au chef (WhatsApp, e-mail, clé USB).
+  Sur le téléphone du chef : SAMGO Chantier > Envoyer / recevoir > Choisir le fichier >
+  vérifier le tableau de contrôle > Importer.
+  (Le chef peut aussi créer le chantier lui-même : il doit alors utiliser exactement le même
+  code chantier qu'au bureau.)
 
-SAUVEGARDE ET RESTAURATION (menu Administration > Sauvegarde)
-  - « Sauvegarder maintenant » : crée un fichier .json avec toutes les données ET les
-    fichiers joints (photos, PDF). À faire chaque semaine et avant chaque mise à jour.
-    Copier ce fichier hors de l'appareil (clé USB, Google Drive, e-mail).
-  - « Restaurer depuis un fichier » : remplace les données de l'appareil par celles du
-    fichier. Une copie « avant-restauration » est créée automatiquement juste avant.
-  - Copies automatiques : une par jour à l'ouverture de l'application, 14 jours gardés.
-    Elles contiennent les données mais pas les fichiers joints. Utiles après une erreur
-    de saisie importante.
-  - Une alerte s'affiche si la dernière sauvegarde en fichier date de plus de 7 jours.
+ENVOYER AU BUREAU (conseillé chaque semaine, ou après chaque paie)
+  SAMGO Chantier > Envoyer / recevoir > Excel (ou JSON, ou CSV) > envoyer le fichier au bureau.
+  Au bureau : SAMGO BTP > Échanges chantiers > Recevoir un envoi > Importer.
 
-COMPTES ET CODES D'ACCÈS (menu Administration > Comptes et accès)
-  - Tant qu'aucun compte n'existe, l'application s'ouvre directement.
-  - Créer d'abord son compte Administrateur avec un code, puis un compte par personne :
-    Administrateur, Directeur, Conducteur de travaux, Chef de chantier, Financier,
-    Responsable RH, Magasinier, Consultation seule. Chaque compte peut être limité à
-    certains chantiers.
-  - L'écran de connexion apparaît à l'ouverture. Verrouillage automatique après
-    30 minutes d'inactivité (réglable). Bouton cadenas en haut pour changer d'utilisateur.
-  - Les modules financiers (facturation, dépenses, budget, trésorerie, cautions,
-    sous-traitance) sont masqués aux rôles qui n'y ont pas accès.
-  - IMPORTANT : noter le code administrateur. Il ne peut pas être récupéré ; sans lui,
-    seule la restauration d'une sauvegarde permet de reprendre la main.
-  - Ce code protège l'accès à l'application ; il ne chiffre pas les données stockées
-    dans le navigateur.
+LES FORMATS
+  - Excel (.xlsx) : conseillé. Feuilles lisibles (personnel, paies, mouvements, commandes,
+    matériaux) + une feuille cachée « _SAMGO_PAQUET » qui contient les données à importer.
+    Ne pas modifier ni supprimer cette feuille.
+  - JSON (.json) et CSV (.csv) : mêmes données, mêmes possibilités d'import.
+  - Les trois formats contiennent aussi les fichiers joints (photos, bons de livraison).
+  - Les PDF produits par l'application servent à imprimer ou à lire : ils ne se réimportent pas.
 
-DOCUMENTATION
-  Menu Applications > « Aide et documentation » : prise en main, rôle de chaque module,
-  formules de calcul (marge, écart budgétaire, reste à encaisser, sous-traitance).
+CE QUI SE PASSE À L'IMPORT
+  - Rien n'est écrit avant d'avoir appuyé sur « Importer » ; une copie de sécurité est faite
+    juste avant.
+  - Un salarié déjà connu (même matricule ou même CIN), un matériau (même code) ou un
+    fournisseur (même nom ou ICE) est rapproché de sa fiche : pas de doublon.
+  - Si une même fiche a été modifiée des deux côtés, la modification la plus récente est gardée.
+  - Les suppressions faites d'un côté sont appliquées de l'autre.
+  - Une paie déjà présente pour la même période sur le même chantier n'est pas importée deux fois.
+  - Importer deux fois le même fichier ne crée rien en double.
+
+SAUVEGARDE : menu Sauvegarde, comme dans la version complète. Comptes et codes d'accès :
+menu Comptes et accès.
+
+MODE D'EMPLOI
+  Dans l'application : menu Applications > « Aide et documentation » (guide illustré).
+  En PDF : aide/mode-emploi-samgo-chantier.pdf. Le dossier aide/ doit être envoyé sur GitHub.
+  L'accueil affiche le chef de projet et le chef de chantier (photo, Appeler, WhatsApp,
+  E-mail, Plan), renseignés par le bureau.
