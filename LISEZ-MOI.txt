@@ -1,15 +1,57 @@
 SAMGO BTP Manager – version autonome (hors ligne)
 ==================================================
+Version du 08/12/2026 – ajouts : sous-traitance, cautions bancaires, trésorerie,
+frais du matériel, congés et absences, planning des équipes (glisser-déposer),
+historique des affectations, comptes avec code d'accès, sauvegarde / restauration,
+favoris, recherche globale, nouvelles alertes et nouveaux rapports.
+
 CONTENU DU DOSSIER (tout doit être envoyé sur GitHub, sans rien oublier) :
-  index.html  local.js  sw.js  manifest.json  fonts.css
+  index.html  local.js  sw.js  manifest.json  fonts.css  LISEZ-MOI.txt
   dossiers : lib/  fonts/  icons/
 
 MISE À JOUR sur github.com (depuis le PC) :
+0. AVANT TOUT : dans l'application actuelle, menu Sauvegarde (ou Paramètres),
+   « Sauvegarder maintenant ». Gardez le fichier .json.
 1. Ouvrir https://github.com/abouniama/samgo-btp
 2. Add file > Upload files
 3. Glisser TOUT le contenu de ce dossier (fichiers + dossiers lib, fonts, icons).
    Ne jamais envoyer index.html tout seul : il a besoin de local.js et des autres fichiers.
 4. Commit changes. Attendre 1 à 2 minutes (onglet Actions).
 5. Ouvrir https://abouniama.github.io/samgo-btp/ puis recharger 2 fois (Ctrl+Maj+R).
+   Sur téléphone : fermer complètement l'application et la rouvrir (2 fois si besoin).
+   Les données déjà saisies sont conservées : elles restent dans l'appareil.
 
-Données : enregistrées sur chaque appareil. Paramètres > Sauvegarder / Restaurer (.json).
+DONNÉES
+  Elles sont enregistrées dans le navigateur de chaque appareil (pas de serveur).
+  Un appareil ne voit pas les saisies d'un autre appareil : pour passer d'un appareil
+  à l'autre, sauvegarder sur le premier puis restaurer sur le second.
+
+SAUVEGARDE ET RESTAURATION (menu Administration > Sauvegarde)
+  - « Sauvegarder maintenant » : crée un fichier .json avec toutes les données ET les
+    fichiers joints (photos, PDF). À faire chaque semaine et avant chaque mise à jour.
+    Copier ce fichier hors de l'appareil (clé USB, Google Drive, e-mail).
+  - « Restaurer depuis un fichier » : remplace les données de l'appareil par celles du
+    fichier. Une copie « avant-restauration » est créée automatiquement juste avant.
+  - Copies automatiques : une par jour à l'ouverture de l'application, 14 jours gardés.
+    Elles contiennent les données mais pas les fichiers joints. Utiles après une erreur
+    de saisie importante.
+  - Une alerte s'affiche si la dernière sauvegarde en fichier date de plus de 7 jours.
+
+COMPTES ET CODES D'ACCÈS (menu Administration > Comptes et accès)
+  - Tant qu'aucun compte n'existe, l'application s'ouvre directement.
+  - Créer d'abord son compte Administrateur avec un code, puis un compte par personne :
+    Administrateur, Directeur, Conducteur de travaux, Chef de chantier, Financier,
+    Responsable RH, Magasinier, Consultation seule. Chaque compte peut être limité à
+    certains chantiers.
+  - L'écran de connexion apparaît à l'ouverture. Verrouillage automatique après
+    30 minutes d'inactivité (réglable). Bouton cadenas en haut pour changer d'utilisateur.
+  - Les modules financiers (facturation, dépenses, budget, trésorerie, cautions,
+    sous-traitance) sont masqués aux rôles qui n'y ont pas accès.
+  - IMPORTANT : noter le code administrateur. Il ne peut pas être récupéré ; sans lui,
+    seule la restauration d'une sauvegarde permet de reprendre la main.
+  - Ce code protège l'accès à l'application ; il ne chiffre pas les données stockées
+    dans le navigateur.
+
+DOCUMENTATION
+  Menu Applications > « Aide et documentation » : prise en main, rôle de chaque module,
+  formules de calcul (marge, écart budgétaire, reste à encaisser, sous-traitance).

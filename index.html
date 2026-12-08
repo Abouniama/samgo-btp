@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BTP Manager</title>
+<title>SAMGO BTP Manager</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0a1226">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -320,7 +320,7 @@ const S={view:'dash',sel:null,edit:null,chantiers:[],membres:{},cfg:{},journal:[
 let db=null,user=null,assets=null,downloads=null;
 const root=document.getElementById('root');
 
-function isLate(c){const lp=pd(c.livPrev);return c.statut!=='term'&&lp&&lp<today()&&!c.livReel}
+function isLate(c){const lp=pd(c.livPrev);return !['term','arch'].includes(c.statut)&&lp&&lp<today()&&!c.livReel}
 function myRole(){if(S.me.isOwner)return 'admin';const m=S.membres[S.me.id];return m&&m.actif!==false?(m.role||'cons'):'cons'}
 const can={
  editC:()=>S.canWrite&&['admin','dir','cond'].includes(S.role),
@@ -344,7 +344,7 @@ async function logAct(a,ref){if(!db)return;try{await db.collection('journal').ad
 function shell(inner){
  const onK=k=>S.view===k||(k==='chantiers'&&['chantier','form'].includes(S.view))||(k==='personnel'&&S.view==='emp')||(k==='paie'&&S.view==='paieD')||(S.mod===k&&['mf','md','recep'].includes(S.view));
  const GI={g_app:'layout-grid',g_pil:'gauge',g_mo:'users-round',g_ach:'package',g_fin:'wallet',g_tech:'hard-hat',g_ana:'chart-column',g_adm:'shield-check'};
- const nav=NAV2.map(g=>`<div class="ng">${ic(GI[g[0]])}${t(g[0])}</div>`+g[1].map(([k,i])=>`<a tabindex="0" class="${onK(k)?'on':''}" data-go="${k}">${ic(i)}<span>${t(k)}</span></a>`).join('')).join('');
+ const nav=favNav(onK)+NAV2.map(g=>`${g[1].some(([k])=>canSee(k))?`<div class="ng">${ic(GI[g[0]])}${t(g[0])}</div>`:''}`+g[1].filter(([k])=>canSee(k)).map(([k,i])=>`<a tabindex="0" class="${onK(k)?'on':''}" data-go="${k}">${ic(i)}<span>${t(k)}</span>${favStar(k)}</a>`).join('')).join('');
  const bot=[['dash','layout-dashboard'],['chantiers','hard-hat'],['planning','calendar-range'],['menu','layout-grid'],['profile','user-round']].map(([k,i])=>`<a data-go="${k}" class="${S.view===k?'on':''}">${ic(i)}${t(k)}</a>`).join('');
  const al=alerts();let seen=[];try{seen=JSON.parse(localStorage.getItem('btp.seen')||'[]')}catch(e){}
  const unread=al.filter(a=>!seen.includes(a.k)).length;
@@ -355,7 +355,7 @@ function shell(inner){
  <div><header class="top"><button class="ib" id="mnu" aria-label="${isAr()?'القائمة':'Menu'}" aria-expanded="${S.drawer?'true':'false'}">${ic(S.collapsed?'panel-left-open':'panel-left')}</button><div class="search">${ic('search')}<input id="gq" type="text" placeholder="${t('search')}" value="${esc(S.q)}" autocomplete="off" aria-label="${t('search')}"><div id="gres"></div></div>
  <button class="ib lngb" id="lng" title="${t('lang')}" aria-label="${t('lang')}">${ic('languages')}<b style="font-size:12px">${L==='ar'?'FR':'ع'}</b></button>
  <button class="ib" id="skn" aria-label="${isAr()?'تغيير المظهر':'Changer de thème'}" title="${{terra:'Terracotta',gc:'Gestion Chantier'}[document.documentElement.dataset.skin]||'Bleu nuit'}">${ic('palette')}</button>
- <button class="ib" id="thm" aria-label="${t('theme')}">${ic(themeNow()==='dark'?'sun':'moon')}</button>
+ ${lockBtn()}<button class="ib" id="thm" aria-label="${t('theme')}">${ic(themeNow()==='dark'?'sun':'moon')}</button>
  <div style="position:relative"><button class="ib" id="bell" aria-label="${t('notifs')}">${ic('bell')}${unread?`<span class="dot">${unread}</span>`:''}</button>${S.showN?notifPanel(al,seen):''}</div></header>
  <main>${S.canWrite?'':`<div class="note">${ic('lock')} ${t('ro')}</div>`}${inner}</main></div></div>`;
 }
@@ -393,7 +393,7 @@ function vDash(){
  if(!S.chantiers.length)return `<h1>${t('dash')}</h1><p class="sub">${esc(S.cfg.nom||'SAMGO')}</p>${emptyC()}`;
  const top=[...cs].sort((a,b)=>(b.montantMarche||0)-(a.montantMarche||0)).slice(0,8);const mx=Math.max(1,...top.map(c=>Math.max(c.montantMarche||0,c.budgetInitial||0)));
  const bud=top.map(c=>`<div class="b"><span title="${esc(c.nom)}">${esc(c.code)}</span><div><div class="track" style="margin-bottom:3px"><div class="fill" style="width:${(c.montantMarche||0)/mx*100}%"></div></div><div class="track" style="height:7px"><div class="fill b2" style="width:${(c.budgetInitial||0)/mx*100}%"></div></div></div><span class="num">${madK(c.montantMarche)}</span></div>`).join('');
- const col={prep:'#5B8BD0',cours:'#2E9E5B',susp:'#E08A2E',term:'#8A95A6'};const tot=cs.length||1;
+ const col={prep:'#5B8BD0',cours:'#2E9E5B',susp:'#E08A2E',term:'#8A95A6',arch:'#5C6470'};const tot=cs.length||1;
  const stk=STATUTS.map(s=>n(s)?`<div style="width:${n(s)/tot*100}%;background:${col[s]}" title="${t(s)}"></div>`:'').join('');
  const leg=STATUTS.map(s=>`<span><i style="background:${col[s]}"></i>${t(s)} · ${n(s)}</span>`).join('');
  const td=today();
@@ -437,7 +437,8 @@ const FIELDS=[
  ['f_delai',[['debut','debut',0,'date'],['livPrev','livp',0,'date'],['livReel','livr',0,'date']]],
  ['f_fin',[['montantMarche','marche',0,'number'],['budgetInitial','budget',0,'number'],['budgetRevise','budget_r',0,'number'],['avancement','av',0,'pct']]]];
 
-function vFiche(){
+function vFiche(){return vFiche0()+ficheExtra()}
+function vFiche0(){
  const c=S.chantiers.find(x=>x.id===S.sel);
  if(!c)return `<button class="btn" data-go="chantiers">${ic('arrow-left')}${t('back')}</button><div class="card empty" style="margin-top:14px">${t('noc')}</div>`;
  const val=(k,ty)=>ty==='date'?fd(c[k]):ty==='number'?mad(c[k]):ty==='pct'?(Number(c[k])||0)+' %':ty==='statut'?t(c[k]||'prep'):(c[k]||'—');
@@ -514,9 +515,9 @@ jours:['Jours','الأيام'],pj:['Prix jour','ثمن اليوم'],totj:['Total
 anom:['Écart de calcul','فرق في الحساب'],nopaie:['Aucune paie importée.','لا توجد أجور مستوردة.'],
 });
 const CATS0=['Maçons','Sebagha','Ouvriers','Électriciens','Plombiers','Menuisiers','Carreleurs','Techniciens','Autres'];
-const canImp=()=>S.canWrite&&['admin','dir','cond','fin'].includes(S.role);
-const canPaie=()=>['admin','dir','cond','fin','chef'].includes(S.role);
-const canEmp=()=>S.canWrite&&['admin','dir','cond','chef'].includes(S.role);
+const canImp=()=>S.canWrite&&['admin','dir','cond','fin','rh'].includes(S.role);
+const canPaie=()=>['admin','dir','cond','fin','chef','rh'].includes(S.role);
+const canEmp=()=>S.canWrite&&['admin','dir','cond','chef','rh'].includes(S.role);
 const normN=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const tokKey=s=>normN(s).split(' ').sort().join(' ');
 const num=v=>{if(typeof v==='number')return v;let s=String(v??'').replace(/[\s  ]/g,'').replace(/(DH|MAD|DHS)$/i,'');if(!s)return 0;if(/,\d{1,2}$/.test(s)&&!s.includes('.'))s=s.replace(',','.');else s=s.replace(/,/g,'');const n=parseFloat(s);return isNaN(n)?0:n};
@@ -681,14 +682,14 @@ function teamKey(c){const k=String(c||'').toLowerCase();for(const [r,i] of TEAM_
 function teamBadge(c,z){z=z||34;return `<span class="pers-tb" style="width:${z+8}px;height:${z+8}px"><svg width="${z}" height="${z}" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">${matSvg(teamKey(c))}</svg></span>`}
 function _hash(x){let h=0;x=String(x||'');for(let i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i))>>>0;return h}
 function avatar(e,z){z=z||44;if(e.photoId)return `<img class="pers-av" src="/_blob/${esc(e.photoId)}" alt="" width="${z}" height="${z}" style="width:${z}px;height:${z}px">`;
- const h=_hash(e.id||e.nom),skin=['#e8b48a','#c98d62','#a8683f','#f0c8a0'][h%4],vest=['#f28c28','#e8602c','#f2a83a'][(h>>2)%3],bg=[['#3b5b8f','#1f2f50'],['#3f7a63','#1f3d33'],['#7a5a3b','#3d2b1b'],['#5a4a8a','#2c2547']][(h>>4)%4],hair=['#2a1b12','#3a2a1c','#1a1a1a','#4a3626'][(h>>6)%4],cap=/chef|respons|conduct/i.test(e.fonction||'')?'#f4f4f4':'#ffc21a',id='av'+(h%100000);
+ const h=_hash(e.id||e.nom),skin=['#e8b48a','#c98d62','#a8683f','#f0c8a0'][h%4],vest=['#f28c28','#e8602c','#f2a83a'][(h>>>2)%3],bg=[['#3b5b8f','#1f2f50'],['#3f7a63','#1f3d33'],['#7a5a3b','#3d2b1b'],['#5a4a8a','#2c2547']][(h>>>4)%4],hair=['#2a1b12','#3a2a1c','#1a1a1a','#4a3626'][(h>>>6)%4],cap=/chef|respons|conduct/i.test(e.fonction||'')?'#f4f4f4':'#ffc21a',id='av'+(h%100000);
  return `<svg class="pers-av" width="${z}" height="${z}" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bg[0]}"/><stop offset="1" stop-color="${bg[1]}"/></linearGradient><linearGradient id="${id}h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${cap}"/><stop offset="1" stop-color="${cap==='#f4f4f4'?'#cfd3d8':'#e09a00'}"/></linearGradient><linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${skin}"/><stop offset="1" stop-color="#0003"/></linearGradient></defs><rect width="64" height="64" fill="url(#${id})"/><path d="M6 66 Q8 44 32 42 Q56 44 58 66Z" fill="${vest}"/><path d="M24 44 L32 56 L40 44" fill="#e9eef3"/><path d="M20 66 L22 48 M44 66 L42 48" stroke="#fff" stroke-width="3" opacity=".8"/><rect x="27" y="36" width="10" height="8" rx="3" fill="${skin}"/><ellipse cx="32" cy="28" rx="11" ry="12.5" fill="url(#${id}s)"/><path d="M21.5 25 Q22 30 21.5 31 M42.5 25 Q42 30 42.5 31" stroke="${hair}" stroke-width="2" fill="none"/><path d="M24 33 Q32 42 40 33 Q38 38 32 39 Q26 38 24 33Z" fill="${hair}" opacity=".85"/><circle cx="27.5" cy="27.5" r="1.4" fill="#1b1b1b"/><circle cx="36.5" cy="27.5" r="1.4" fill="#1b1b1b"/><path d="M29 34 Q32 35.5 35 34" stroke="#5a2f1c" stroke-width="1" fill="none"/><path d="M19 24 Q19 8 32 8 Q45 8 45 24 Z" fill="url(#${id}h)" stroke="#0004" stroke-width=".6"/><rect x="29.5" y="6" width="5" height="14" rx="2" fill="#fff3"/><rect x="16.5" y="22.5" width="31" height="4" rx="2" fill="${cap}" stroke="#0004" stroke-width=".6"/></svg>`}
 function ensureAtt(){const d=todayIso();if(S.attDay===d||S.attBusy||typeof db==='undefined'||!db)return;S.attBusy=true;
  (async()=>{const map={},has={};const to=(pr)=>Promise.race([pr,new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),4000))]);const tmm=x=>{if(!x)return null;const q=String(x).split(':');return +q[0]*60+ +q[1]};
   try{for(const c of visibleC()){const pc=await to(db.doc('pc/'+c.id).get());if(!pc.exists)continue;const P=pc.data()||{};const a=await to(db.doc('pc/'+c.id+'/att/'+d).get());if(!a.exists)continue;has[c.id]=1;const day=(a.data()||{}).d||{};const def=(P.def&&P.def.e)||'07:00';
    for(const w of P.workers||[]){if(!w.empId)continue;const r=day[w.id];if(!r||r.p===0||r.p===false)continue;const st=tmm(w.e||def),en=tmm(r.e);map[w.empId]=(r.m!=='t'&&r.m!=='n'&&en!=null&&st!=null&&en>st)?'late':'present'}}}catch(e){}
-  S.attMap=map;S.attHas=has;S.attDay=d;S.attBusy=false;if(S.view==='personnel')render()})()}
-function attOf(e){if(S.attMap&&S.attMap[e.id])return S.attMap[e.id];if(S.attHas&&S.attHas[e.chantierId])return 'absent';return 'nopoint'}
+  S.attMap=map;S.attHas=has;S.attDay=d;S.attBusy=false;if(['personnel','dash'].includes(S.view))render()})()}
+function attOf(e){if(cgOn(e.id,todayIso()))return 'conge';if(S.attMap&&S.attMap[e.id])return S.attMap[e.id];if(S.attHas&&S.attHas[e.chantierId])return 'absent';return 'nopoint'}
 function vPersonnel(){
  ensureAtt();
  const q=normN(EF.q);const all=S.employes.filter(e=>(!EF.st||(e.statut||'actif')===EF.st)&&(!EF.ch||e.chantierId===EF.ch)&&(!q||normN([e.matricule,e.nom,e.cin,e.tel,e.categorie].join(' ')).includes(q)));
@@ -698,7 +699,7 @@ function vPersonnel(){
  const byC={};all.forEach(e=>{const c=(S.chantiers.find(x=>x.id===e.chantierId)||{}).code||tt(['Non affecté','غير معين']);byC[c]=(byC[c]||0)+1});
  const pal=['#3b82f6','#f59e0b','#22c55e','#a78bfa','#ef4444','#14b8a6'];const ents=Object.entries(byC).sort((a,b)=>b[1]-a[1]);const tot=all.length||1;let acc=0;
  const grad=ents.map(([k,v],i)=>{const a=acc/tot*360;acc+=v;return `${pal[i%pal.length]} ${a}deg ${acc/tot*360}deg`}).join(',')||'#445 0 360deg';
- const stTag=st=>({present:`<span class="pers-st ok">✓ ${tt(['Présent','حاضر'])}</span>`,late:`<span class="pers-st warn">◔ ${tt(['En retard','متأخر'])}</span>`,absent:`<span class="pers-st bad">✕ ${tt(['Absent','غائب'])}</span>`,nopoint:`<span class="pers-st mut">— ${tt(['Non pointé','غير مسجل'])}</span>`}[st]);
+ const stTag=st=>({present:`<span class="pers-st ok">✓ ${tt(['Présent','حاضر'])}</span>`,late:`<span class="pers-st warn">◔ ${tt(['En retard','متأخر'])}</span>`,absent:`<span class="pers-st bad">✕ ${tt(['Absent','غائب'])}</span>`,nopoint:`<span class="pers-st mut">— ${tt(['Non pointé','غير مسجل'])}</span>`,conge:`<span class="pers-st warn">☾ ${tt(['Congé / absence déclarée','عطلة'])}</span>`}[st]);
  const k=(cls,n,lab,svg)=>`<div class="pers-k ${cls}"><div class="pers-ki">${svg}</div><div><small>${lab}</small><b class="num">${n}</b></div></div>`;
  const sv=p=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
  const hero=`<div class="pers-hero"><svg class="pers-sky" viewBox="0 0 600 140" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><defs><linearGradient id="pskg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2a4a"/><stop offset=".6" stop-color="#c8643a"/><stop offset="1" stop-color="#f3a257"/></linearGradient></defs><rect width="600" height="140" fill="url(#pskg)"/><circle cx="470" cy="112" r="26" fill="#ffd9a0" opacity=".85"/><g stroke="#10172a" stroke-width="3" fill="none" stroke-linecap="round"><path d="M360 140V40M372 140V40M360 60H372M360 80H372M360 100H372M360 120H372M330 40H470M342 40V28H470M470 40V58M345 40L360 24L372 40M440 40V70"/><path d="M500 140V70M510 140V70M500 90H510M500 110H510M480 70H560M490 70V58H560M558 70V86"/><path d="M250 140V90M258 140V90M230 90H300"/></g><path d="M0 140V112H40V96H80V120H120V104H170V140Z" fill="#10172a"/><path d="M520 140V120H560V108H600V140Z" fill="#10172a"/></svg><div class="pers-hin"><h1>${tt(['Personnel','ترتيب العمال'])}</h1><p>${tt(['Répartition des équipes et présence du jour','توزيع الفرق – الحضور – المهام'])}</p></div><select id="ech" class="pers-sel">${opt('',tt(['Tous les chantiers','كل الأوراش']),EF.ch)}${visibleC().map(c=>opt(c.id,c.code+' · '+c.nom,EF.ch)).join('')}</select></div>`;
@@ -712,7 +713,8 @@ function vPersonnel(){
  const kp=`<div class="pers-kpis">${k('b',all.length,tt(['Total personnel','إجمالي العمال']),sv('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>'))}${k('g',pres,tt(['Présents aujourd’hui','حاضر اليوم']),sv('<circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-6"/>'))}${k('o',abs,tt(['Absents','غائب']),sv('<circle cx="9" cy="7" r="4"/><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M17 8l5 5M22 8l-5 5"/>'))}${k('r',lat,tt(['En retard','متأخر']),sv('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'))}</div>${np&&np===all.length?`<p class="sub" style="margin:-6px 0 12px">${tt(['Aucun pointage saisi aujourd’hui : ouvrez « Paie » pour pointer.','لم يتم تسجيل الحضور اليوم.'])}</p>`:''}`;
  return `<div class="row" style="justify-content:flex-end;margin-bottom:8px">${canImp()?`<button class="btn" data-go="import">${ic('file-up')}${t('import')}</button>`:''}${canEmp()?`<button class="btn pri" id="newE" style="margin-inline-start:8px">${ic('user-plus')}${t('newE')}</button>`:''}</div>`+hero+kp+filt+`<div class="pers-grid">${side}${list}</div>`+bottom;
 }
-function vEmp(){
+function vEmp(){return vEmp0()+empExtra()}
+function vEmp0(){
  const e=S.empEdit||{};const ro=!canEmp();const f=(k,l,ty='text')=>`<label>${t(l)}<input type="${ty}" name="${k}" value="${esc(e[k]??'')}" ${ro?'disabled':''} ${ty==='number'?'min="0" step="0.01" inputmode="decimal"':''}></label>`;
  const hist=S.paies.filter(p=>p.statut!=='annulée').flatMap(p=>(p.lignes||[]).filter(l=>l.empId&&l.empId===e.id).map(l=>({p,l}))).sort((a,b)=>String(b.p.du).localeCompare(String(a.p.du)));
  return `<button class="btn" data-go="personnel">${ic('arrow-left')}${t('back')}</button><h1 style="margin-top:14px">${e.id?esc(e.nom):t('newE')}</h1><p class="sub">${esc(e.matricule||'')}</p>
@@ -884,7 +886,7 @@ function applyF(m,rows){const M=MOD[m],f=S.mf[m]||{},q=normN(f.q||''),dk=dateFie
   &&(!q||normN(M.fields.map(x=>dispTxt(x,o[x.k],o)).join(' ')).includes(q)))
  .sort((a,b)=>{const[s,dir]=(M.sort||'').split(' ');const r=String(a[s]??'').localeCompare(String(b[s]??''),'fr',{numeric:true});return dir==='desc'?-r:r})}
 function dispTxt(f,v,o){if(v===undefined||v===null||v==='')return '';
- switch(f.t){case 'chantier':return chName(v);case 'lot':case 'souslot':return (D('lots').find(l=>l.id===v)||{}).nom||'';case 'ref':{const x=D(f.ref).find(r=>r.id===v)||{};return x.nom||x.designation||x.num||x.code||''}
+ switch(f.t){case 'emp':return empLab(empOf(v));case 'chantier':return chName(v);case 'lot':case 'souslot':return (D('lots').find(l=>l.id===v)||{}).nom||'';case 'ref':{const x=D(f.ref).find(r=>r.id===v)||{};return x.nom||x.designation||x.num||x.code||''}
   case 'select':return lab(f.o,String(v));case 'date':return fd(v);case 'money':case 'number':return fmt(v);case 'pct':return (Number(v)||0)+' %';
   case 'files':return (v||[]).length+' 📎';case 'lines':case 'pays':case 'offres':return (v||[]).length+'';case 'deps':return (v||[]).map(id=>(D('taches').find(x=>x.id===id)||{}).nom||'').join(', ');default:return String(v)}}
 function statOpts(m){const M=MOD[m];const f=M.fields.find(x=>x.k==='statut')||M.fields.find(x=>x.k==='type'&&x.t==='select');if(!f)return null;return m==='factures'?FAC_ST_ALL:f.o}
@@ -965,22 +967,23 @@ function inputF(f,o){const v=o[f.k]??'';const L_=`<span class="${f.req?'req':''}
  case 'ref':return `<label>${L_}<select data-f="${f.k}" data-rr="1">${opts(D(f.ref).filter(r=>f.ref!=='commandes'||!o.chantierId||r.chantierId===o.chantierId).map(r=>[r.id,(r.code?r.code+' · ':'')+(r.nom||r.designation||r.num||'')]),v)}</select></label>`;
  case 'deps':{const ts=D('taches').filter(x=>x.chantierId===o.chantierId&&x.id!==o.id);return `<div${w}><span style="font-size:13px;color:var(--soft)">${esc(tt(f.l))}</span><div class="chk">${ts.map(x=>`<label><input type="checkbox" data-dep="${esc(x.id)}" ${(v||[]).includes(x.id)?'checked':''}> ${esc(x.nom)}</label>`).join('')||'—'}</div></div>`}
  case 'files':return `<div${w}><span style="font-size:13px;color:var(--soft)">${esc(tt(f.l))}</span><div class="files" style="margin-top:6px">${(v||[]).map((x,i)=>`<a href="/_blob/${esc(x.id)}" target="_blank" rel="noopener">${/^image\//.test(x.type)?`<img src="/_blob/${esc(x.id)}" alt="">`:`<div class="doc">${ic('file-text')}</div>`}<span>${f.versions?'v'+(i+1)+' · ':''}${esc(x.nom)}</span></a>`).join('')}</div>
-  ${assets?`<label class="btn" style="margin-top:8px">${ic('upload')}${tt(['Ajouter un fichier','إضافة ملف'])}<input type="file" data-fu="${f.k}" multiple accept="image/*,application/pdf,.csv,.txt,.json,.md" hidden></label>`:`<p class="sub">${tt(['Envoi de fichiers réservé aux éditeurs.','رفع الملفات خاص بالمحررين.'])}</p>`}</div>`;
+  ${assets?`<label class="btn" style="margin-top:8px">${ic('upload')}${tt(['Ajouter un fichier','إضافة ملف'])}<input type="file" data-fu="${f.k}" multiple accept="image/*,application/pdf,.csv,.txt,.json,.md,.xlsx,.xls,.doc,.docx,.dwg,.dxf,.zip" hidden></label>`:`<p class="sub">${tt(['Envoi de fichiers réservé aux éditeurs.','رفع الملفات خاص بالمحررين.'])}</p>`}</div>`;
  case 'lines':{const fac=f.cols==='fac';return `<div${w}><span style="font-size:13px;color:var(--soft)">${esc(tt(f.l))}</span><div style="overflow-x:auto"><table><thead><tr>${fac?'':`<th>${tt(['Matériau','المادة'])}</th>`}<th>${tt(['Désignation','التسمية'])}</th><th>${tt(['Unité','الوحدة'])}</th><th class="r">${tt(['Qté','الكمية'])}</th><th class="r">${tt(['P.U. HT','الثمن'])}</th><th class="r">${tt(['Montant','المبلغ'])}</th>${fac?'':`<th class="r">${tt(['Reçu','المستلم'])}</th>`}<th></th></tr></thead><tbody>
   ${(v||[]).map((l,i)=>`<tr style="cursor:default">${fac?'':`<td><select data-lf="${f.k}" data-li="${i}" data-lk="materiauId" data-rr="1" style="min-width:140px"><option value="">—</option>${D('materiaux').map(x=>opt(x.id,x.code+' · '+x.designation,l.materiauId||'')).join('')}</select></td>`}
   <td><input type="text" data-lf="${f.k}" data-li="${i}" data-lk="designation" value="${esc(l.designation||'')}" style="min-width:160px"></td><td><select data-lf="${f.k}" data-li="${i}" data-lk="unite">${UNITS.map(u=>opt(u,u,l.unite||'U')).join('')}</select></td>
   <td><input type="number" step="any" data-lf="${f.k}" data-li="${i}" data-lk="qte" value="${esc(l.qte??'')}" style="width:90px"></td><td><input type="number" step="0.01" data-lf="${f.k}" data-li="${i}" data-lk="pu" value="${esc(l.pu??'')}" style="width:110px"></td>
   <td class="r num" data-lm="${i}">${fmt((Number(l.qte)||0)*(Number(l.pu)||0)/(l.unite==='%'?100:1))}</td>${fac?'':`<td class="r num">${fmt(l.recu||0)}</td>`}<td><button type="button" class="btn dan" data-rml="${f.k}:${i}" style="min-height:34px;padding:4px 10px" aria-label="${t('del')}">✕</button></td></tr>`).join('')}</tbody></table></div>
   <button type="button" class="btn" data-addl="${f.k}" style="margin-top:8px">${ic('plus')}${tt(['Ajouter une ligne','إضافة سطر'])}</button></div>`}
- case 'pays':{const k3=f.maint?[['date','date'],['objet','text'],['montant','number']]:f.hist?[['date','date'],['objet','text'],['par','text']]:[['date','date'],['mode','mode'],['ref','text'],['montant','number']];
-  const hd={date:['Date','التاريخ'],objet:[f.hist?'Intervention':'Objet','الموضوع'],montant:['Montant','المبلغ'],mode:['Mode','الطريقة'],ref:['Référence','المرجع'],par:['Par','من طرف']};
+ case 'pays':{const k3=f.k3?f.k3:f.maint?[['date','date'],['objet','text'],['montant','number']]:f.hist?[['date','date'],['objet','text'],['par','text']]:[['date','date'],['mode','mode'],['ref','text'],['montant','number']];
+  const hd={date:['Date','التاريخ'],objet:[f.hist?'Intervention':'Objet','الموضوع'],montant:['Montant','المبلغ'],mode:['Mode','الطريقة'],ref:['Référence','المرجع'],par:['Par','من طرف']};Object.assign(hd,f.hd||{});
   return `<div${w}><span style="font-size:13px;color:var(--soft)">${esc(tt(f.l))}</span><div style="overflow-x:auto"><table><thead><tr>${k3.map(([k])=>`<th>${tt(hd[k])}</th>`).join('')}<th></th></tr></thead><tbody>${(v||[]).map((p,i)=>`<tr style="cursor:default">${k3.map(([k,ty])=>`<td>${ty==='mode'?`<select data-lf="${f.k}" data-li="${i}" data-lk="mode">${PAYM.map(([a,b])=>opt(a,tt(b),p.mode||'virement')).join('')}</select>`:`<input type="${ty}" ${ty==='number'?'step="0.01"':''} data-lf="${f.k}" data-li="${i}" data-lk="${k}" value="${esc(p[k]??'')}">`}</td>`).join('')}<td><button type="button" class="btn dan" data-rml="${f.k}:${i}" style="min-height:34px;padding:4px 10px">✕</button></td></tr>`).join('')}</tbody></table></div>
   <button type="button" class="btn" data-addl="${f.k}" style="margin-top:8px">${ic('plus')}${tt(['Ajouter','إضافة'])}</button></div>`}
+ case 'emp':return `<label>${L_}<select data-f="${f.k}">${opts(S.employes.filter(e=>(e.statut||'actif')==='actif'||e.id===v).sort((a,b)=>String(a.nom).localeCompare(String(b.nom))).map(e=>[e.id,empLab(e)]),v)}</select></label>`;
  case 'offres':return `<div${w}><span style="font-size:13px;color:var(--soft)">${esc(tt(f.l))}</span><div style="overflow-x:auto"><table><thead><tr><th>${tt(['Fournisseur','المورد'])}</th><th class="r">${tt(['Montant HT','المبلغ'])}</th><th>${tt(['Délai','الأجل'])}</th><th>${tt(['Note','ملاحظة'])}</th><th></th></tr></thead><tbody>
   ${(v||[]).map((p,i)=>`<tr style="cursor:default"><td><select data-lf="${f.k}" data-li="${i}" data-lk="fournisseurId"><option value="">—</option>${D('fournisseurs').map(x=>opt(x.id,x.nom,p.fournisseurId||'')).join('')}</select></td><td><input type="number" step="0.01" data-lf="${f.k}" data-li="${i}" data-lk="montant" value="${esc(p.montant??'')}"></td><td><input type="text" data-lf="${f.k}" data-li="${i}" data-lk="delai" value="${esc(p.delai||'')}"></td><td><input type="text" data-lf="${f.k}" data-li="${i}" data-lk="note" value="${esc(p.note||'')}"></td><td><button type="button" class="btn dan" data-rml="${f.k}:${i}" style="min-height:34px;padding:4px 10px">✕</button></td></tr>`).join('')}</tbody></table></div>
   <button type="button" class="btn" data-addl="${f.k}" style="margin-top:8px">${ic('plus')}${tt(['Ajouter une offre','إضافة عرض'])}</button></div>`;
  default:return `<label>${L_}<input type="text" data-f="${f.k}" value="${esc(v)}"></label>`}}
-function totHtml(m){const M=MOD[m];if(!M.calc||!S.ed)return '';const c=M.calc(S.ed);const lb={cumul:['Cumul HT','المجموع التراكمي'],prec:['Situations précédentes','الوضعيات السابقة'],ht:['Total HT','المجموع دون ضريبة'],tva:['TVA','الضريبة'],ttc:['Total TTC','المجموع'],rg:['Retenue de garantie','الضمان المحتجز'],net:['Net à payer','الصافي'],paye:['Payé','المؤدى'],reste:['Reste à payer','الباقي']};
+function totHtml(m){const M=MOD[m];if(!M.calc||!S.ed)return '';const c=M.calc(S.ed);const lb={cumul:['Cumul HT','المجموع التراكمي'],prec:['Situations précédentes','الوضعيات السابقة'],ht:['Total HT','المجموع دون ضريبة'],tva:['TVA','الضريبة'],ttc:['Total TTC','المجموع'],rg:['Retenue de garantie','الضمان المحتجز'],net:['Net à payer','الصافي'],paye:['Payé','المؤدى'],reste:['Reste à payer','الباقي']};Object.assign(lb,M.lb||{});
  return Object.entries(c).filter(([k,v])=>!(k==='prec'&&!v)&&!(k==='cumul'&&!c.prec)&&!(k==='rg'&&!v)).map(([k,v])=>`<div class="kpi"><small>${tt(lb[k]||[k,k])}</small><b class="num" style="font-size:20px">${fmt(v)}</b></div>`).join('')}
 function vForm2(){const m=S.mod,M=MOD[m],o=S.ed;if(!M||!o)return vDash();
  return `<button class="btn" data-mback="1">${ic('arrow-left')}${t('back')}</button><h1 style="margin-top:14px">${o.id?esc(o.num||o.nom||o.designation||o.titre||o.code||''):tt(['Nouveau','جديد'])} · ${tt(M.title)}</h1><p class="sub"></p>
@@ -1079,10 +1082,10 @@ function vCal(cid){const ref=pd(PL.ref)||today(),y=ref.getFullYear(),mo=ref.getM
 function finOf(c){const cid=c.id;const av=D('avenants').filter(a=>a.chantierId===cid).reduce((s,a)=>s+(Number(a.montant)||0),0);
  const cmds=D('commandes').filter(o=>o.chantierId===cid&&!['annulee','demande'].includes(o.statut)),deps=D('depenses').filter(d=>d.chantierId===cid&&d.statut==='validee'),paies=S.paies.filter(p=>p.chantierId===cid&&p.statut!=='annulée');
  const engage=cmds.reduce((s,o)=>s+cmdCalc(o).ttc,0),factLie=cmds.reduce((s,o)=>s+D('depenses').filter(d=>d.commandeId===o.id&&d.statut==='validee').reduce((a,d)=>a+depCalc(d).ttc,0),0);
- const mo=paies.reduce((s,p)=>s+(p.net||0),0),reel=deps.reduce((s,d)=>s+depCalc(d).ttc,0)+mo,paye=deps.reduce((s,d)=>s+depCalc(d).paye,0)+mo;
- const engNonFact=Math.max(0,engage-factLie),cpf=reel+engNonFact,bi=Number(c.budgetInitial)||0,br=Number(c.budgetRevise)||bi;
+ const _st=stOf(cid);const mo=paies.reduce((s,p)=>s+(p.net||0),0),reel=deps.reduce((s,d)=>s+depCalc(d).ttc,0)+mo+_st.real,paye=deps.reduce((s,d)=>s+depCalc(d).paye,0)+mo+_st.paye;
+ const engNonFact=Math.max(0,engage-factLie)+_st.restEng,cpf=reel+engNonFact,bi=Number(c.budgetInitial)||0,br=Number(c.budgetRevise)||bi;
  const fac=D('factures').filter(f=>f.chantierId===cid&&f.type!=='devis'&&!['brouillon','annulee'].includes(f.statut));const facture=fac.reduce((s,f)=>s+facCalc(f).net,0),enc=fac.reduce((s,f)=>s+facCalc(f).paye,0),factHT=fac.reduce((s,f)=>s+facCalc(f).ht,0);
- const coutHT=deps.reduce((s,d)=>s+depCalc(d).ht,0)+mo;
+ const coutHT=deps.reduce((s,d)=>s+depCalc(d).ht,0)+mo+_st.realHT;
  return {marche:(Number(c.montantMarche)||0)+av,av,bi,br,engage,reel,mo,paye,reste:reel-paye,dispo:br-cpf,ecart:br-cpf,cpf,facture,enc,creance:facture-enc,marge:factHT-coutHT,factHT,coutHT}}
 function vBudget(){const cs=visibleC();if(!cs.length)return `<h1>${t('budget')}</h1>${emptyC()}`;
  const rows=cs.map(c=>[c,finOf(c)]);const T_=k=>rows.reduce((s,[,f])=>s+f[k],0);
@@ -1128,7 +1131,7 @@ async function makePDF(inner,orient){await lib('lib/html2canvas.min.js','html2ca
  document.body.appendChild(box);try{await new Promise(r=>setTimeout(r,120));const scale=2,cv=await html2canvas(box,{scale,backgroundColor:'#ffffff',logging:false,useCORS:true});const pdf=new jspdf.jsPDF({orientation:land?'landscape':'portrait',unit:'mm',format:'a4'});
   const pw=land?277:190,ph=land?185:272,k=pw/box.offsetWidth,maxH=ph/k,H=box.offsetHeight,top=box.getBoundingClientRect().top,cuts=[...box.querySelectorAll('tr,h2,.blk')].map(r=>r.getBoundingClientRect().bottom-top);let y=0,p=0;
   while(y<H-1){let end=y+maxH;if(end<H){const c=cuts.filter(v=>v>y+20&&v<=end);if(c.length)end=c[c.length-1]}else end=H;const c2=document.createElement('canvas');c2.width=cv.width;c2.height=Math.ceil((end-y)*scale);c2.getContext('2d').drawImage(cv,0,-y*scale);
-   if(p)pdf.addPage();pdf.addImage(c2.toDataURL('image/jpeg',.92),'JPEG',10,10,pw,(end-y)*k);pdf.setFontSize(8);pdf.text((p+1)+'',land?287:200,land?205:290,{align:'right'});y=end;p++}
+   if(p)pdf.addPage();pdf.addImage(c2.toDataURL('image/jpeg',.92),'JPEG',10,10,pw,(end-y)*k);y=end;p++}const N_=pdf.getNumberOfPages();for(let i_=1;i_<=N_;i_++){pdf.setPage(i_);pdf.setFontSize(8);pdf.setTextColor(90);pdf.text('Page '+i_+' / '+N_,land?287:200,land?205:290,{align:'right'});pdf.text(String(S.cfg.nom||'SAMGO BTP')+' · '+fd(todayIso()),10,land?205:290)}
   return pdf.output('blob')}finally{box.remove()}}
 function facHTML(o){const c=facCalc(o),ch=S.chantiers.find(x=>x.id===o.chantierId)||{};
  return `<h1>${esc(lab(TY_FAC,o.type))} N° ${esc(o.num||'')}</h1><div class="blk" style="display:flex;justify-content:space-between;gap:20px;margin:10px 0"><div><b>${tt(['Client','الزبون'])}</b><br>${esc(o.client||ch.mo||'')}</div><div><b>${tt(['Chantier','الورش'])}</b><br>${esc(ch.code||'')} · ${esc(ch.nom||'')}</div><div><b>${tt(['Date','التاريخ'])}</b> ${fd(o.date)}<br><b>${tt(['Échéance','الأجل'])}</b> ${fd(o.echeance)}</div></div>
@@ -1151,7 +1154,7 @@ function vExport(){const ms=EXL.map(([k,l])=>[k,l?tt(l):tt(MOD[k].title)]);const
  ${cols.length?`<h3 style="margin:16px 0 6px;font-size:15px">${tt(['Colonnes','الأعمدة'])}</h3><div class="chk">${cols.map(([k,l])=>`<label><input type="checkbox" data-xc="${k}" ${!EXS.cols||EXS.cols.includes(k)?'checked':''}> ${esc(l)}</label>`).join('')}</div>`:''}
  <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn pri" type="submit">${ic('download')}${tt(['Générer le fichier','إنشاء الملف'])}</button></div></form>
  <section class="card" style="margin-top:16px;overflow-x:auto"><h2>${tt(['Historique des fichiers générés','سجل الملفات'])}</h2>${hist.length?`<table><tbody>${hist.map(h=>`<tr style="cursor:default"><td class="num">${esc(fdt(h.at))}</td><td>${esc(h.fichier)}</td><td>${esc(h.format)}</td><td class="r num">${h.lignes}</td><td>${esc(pname(h.uid))}</td></tr>`).join('')}</tbody></table>`:`<p class="sub">${t('none')}</p>`}</section>`}
-async function runExport(){const m=EXS.m;let label=[EXS.ch&&chName(EXS.ch),EXS.du&&fd(EXS.du),EXS.au&&fd(EXS.au)].filter(Boolean).join(' → ');
+async function runExport(){const m=EXS.m;if(XEXP[m])return XEXP[m]();let label=[EXS.ch&&chName(EXS.ch),EXS.du&&fd(EXS.du),EXS.au&&fd(EXS.au)].filter(Boolean).join(' → ');
  if(m==='__planning'){const ts=D('taches').filter(x=>!EXS.ch||x.chantierId===EXS.ch);const rows=ts.map(x=>x);return doExport('taches',EXS.fmt,rows,null,label)}
  if(m==='__budget'){const cs=visibleC().filter(c=>!EXS.ch||c.id===EXS.ch);const H=[t('code'),t('nom'),'Budget initial','Budget révisé','Engagé','Réalisé','Payé','Reste à payer','Coût prévisionnel final','Écart'];
   const R=cs.map(c=>{const f=finOf(c);return [c.code,c.nom,f.bi,f.br,r2(f.engage),r2(f.reel),r2(f.paye),r2(f.reste),r2(f.cpf),r2(f.ecart)]});return rawExport(t('budget'),H,R,label)}
@@ -1162,13 +1165,14 @@ async function runExport(){const m=EXS.m;let label=[EXS.ch&&chName(EXS.ch),EXS.d
 function rawExport(title,H,R,label){return doExport(null,EXS.fmt,[],null,label,{H,R,title})}
 
 /* ---------- menu (mobile) ---------- */
-function vMenu(){return `<h1>${t('menu')}</h1>${NAV2.map(g=>`<h2 style="margin:18px 0 8px;font-size:14px;color:var(--soft)">${t(g[0])}</h2><div class="files" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${g[1].map(([k,i])=>`<button class="btn" data-go="${k}" style="justify-content:flex-start">${ic(i)}${t(k)}</button>`).join('')}</div>`).join('')}`}
+function vMenu(){return `<h1>${t('menu')}</h1>${NAV2.map(g=>`<h2 style="margin:18px 0 8px;font-size:14px;color:var(--soft)">${t(g[0])}</h2><div class="files" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${g[1].filter(([k])=>canSee(k)).map(([k,i])=>`<button class="btn" data-go="${k}" style="justify-content:flex-start">${ic(i)}${t(k)}</button>`).join('')}</div>`).join('')}`}
 const NAV2=[['g_pil',[['dash','layout-dashboard'],['chantiers','hard-hat'],['planning','calendar-range'],['taches','list-checks'],['lots','layers']]],['g_mo',[['personnel','users-round'],['paie','banknote'],['import','file-up']]],
  ['g_ach',[['materiaux','package'],['mouvements','arrow-left-right'],['fournisseurs','truck'],['commandes','shopping-cart']]],['g_fin',[['depenses','receipt'],['budget','wallet'],['factures','file-text'],['avenants','file-plus']]],
  ['g_app',[['guide','graduation-cap'],['paiechantier','calculator']]],['g_tech',[['equipements','forklift'],['observations','clipboard-check'],['rapports','notebook-pen'],['documents','folder-open']]],['g_ana',[['reporting','bar-chart-3'],['exports','download']]],['g_adm',[['users','shield-check'],['settings','settings']]]];
 
 /* ---------- alertes supplémentaires ---------- */
-function extraAlerts(){const out=[],td=todayIso(),vc=new Set(visibleC().map(c=>c.id)),ok=o=>!o.chantierId||vc.has(o.chantierId);
+function extraAlerts(){return [...extraAlerts0(),...moreAlerts()]}
+function extraAlerts0(){const out=[],td=todayIso(),vc=new Set(visibleC().map(c=>c.id)),ok=o=>!o.chantierId||vc.has(o.chantierId);
  for(const x of D('taches').filter(ok)){const e=tacheEtat(x);if(e==='critique'||e==='retard'||e==='bloquee')out.push({k:'t:'+x.id+':'+e,id:x.chantierId,go:'taches:'+x.id,cls:e==='bloquee'?'t-susp':'t-late',lvl:tt(e==='critique'?['Critique','حرج']:e==='bloquee'?['Bloquée','متوقفة']:['Retard','تأخر']),txt:chName(x.chantierId)+' · '+x.nom+' · '+fd(x.fin)})}
  for(const mt of D('materiaux')){const s=stockOf(mt.id);if(s<=0&&D('mouvements').some(m=>m.materiauId===mt.id))out.push({k:'r:'+mt.id+':'+s,go:'materiaux:'+mt.id,cls:'t-late',lvl:tt(['Rupture','نفاد']),txt:mt.code+' · '+mt.designation});else if(s<(Number(mt.stockMin)||0))out.push({k:'s:'+mt.id+':'+s,go:'materiaux:'+mt.id,cls:'t-susp',lvl:tt(['Stock faible','مخزون ضعيف']),txt:mt.code+' · '+mt.designation+' · '+fmt(s)});
   const since=d=>new Date(Date.now()-d*864e5).toISOString().slice(0,10);const out7=D('mouvements').filter(m=>m.materiauId===mt.id&&m.type==='sortie'&&m.date>=since(7)).reduce((a,m)=>a+(+m.quantite||0),0),out56=D('mouvements').filter(m=>m.materiauId===mt.id&&m.type==='sortie'&&m.date>=since(63)&&m.date<since(7)).reduce((a,m)=>a+(+m.quantite||0),0)/8;
@@ -1184,7 +1188,8 @@ function extraAlerts(){const out=[],td=todayIso(),vc=new Set(visibleC().map(c=>c
  for(const o of D('observations').filter(ok))if(o.statut!=='levee'&&o.dateLimite&&o.dateLimite<td)out.push({k:'o:'+o.id+':'+o.dateLimite,id:o.chantierId,go:'observations:'+o.id,cls:'t-late',lvl:tt(['Réserve non levée','تحفظ غير مرفوع']),txt:(o.num||'')+' · '+chName(o.chantierId)+' · '+String(o.description||'').slice(0,50)});
  return out}
 
-function dashCharts(cs){const ids=new Set(cs.map(c=>c.id));const deps=D('depenses').filter(d=>d.statut==='validee'&&ids.has(d.chantierId)),paies=S.paies.filter(p=>p.statut!=='annulée'&&ids.has(p.chantierId));
+function dashCharts(cs){return dashExtra(cs)+dashCharts0(cs)}
+function dashCharts0(cs){const ids=new Set(cs.map(c=>c.id));const deps=D('depenses').filter(d=>d.statut==='validee'&&ids.has(d.chantierId)),paies=S.paies.filter(p=>p.statut!=='annulée'&&ids.has(p.chantierId));
  const cat={};for(const d of deps)cat[d.categorie||'Autres dépenses']=(cat[d.categorie||'Autres dépenses']||0)+depCalc(d).ttc;const mo=paies.reduce((a,p)=>a+(p.net||0),0);if(mo)cat['Main-d’œuvre']=(cat['Main-d’œuvre']||0)+mo;
  const mx=Math.max(1,...Object.values(cat));const now=new Date();const months=[...Array(12)].map((_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-11+i,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')});
  const mv=months.map(m=>deps.filter(d=>String(d.date||'').startsWith(m)).reduce((a,d)=>a+depCalc(d).ttc,0)+paies.filter(p=>String(p.au||'').startsWith(m)).reduce((a,p)=>a+(p.net||0),0));const mm=Math.max(1,...mv);
@@ -1215,7 +1220,7 @@ function vPaieApp(){const cs=visibleC();return `<h1>Paie Chantier</h1><p class="
 
 let desk=null,deskState='';
 async function initDesk(){try{desk=await claude.use('desktop');deskState=desk&&desk.install?await desk.install.state():'';if(S.view==='profile'||S.view==='settings')render()}catch(e){}}
-function devCard(){if(window.SAMGO_LOCAL)return '';const isDesk=!!(desk&&desk.fs);return `<section class="card" style="margin-bottom:16px"><h2>${ic('monitor-smartphone')} ${isAr()?'الاستعمال على الحاسوب والهاتف':'Utiliser sur PC et téléphone'}</h2>
+function devCard(){if(window.SAMGO_LOCAL)return backupCard();const isDesk=!!(desk&&desk.fs);return `<section class="card" style="margin-bottom:16px"><h2>${ic('monitor-smartphone')} ${isAr()?'الاستعمال على الحاسوب والهاتف':'Utiliser sur PC et téléphone'}</h2>
  <p class="sub" style="margin:0 0 12px">${isAr()?'نفس البيانات على كل الأجهزة: ما تسجله في الهاتف يظهر فورا في الحاسوب.':'Les mêmes données sur tous vos appareils : ce que vous saisissez sur le téléphone apparaît aussitôt sur le PC, et inversement.'}</p>
  <div class="grid2" style="margin-bottom:0"><div class="kpi"><small>${ic('monitor')} PC (Windows / Mac)</small><p style="margin:6px 0 10px;font-size:14px">${isDesk?(isAr()?'أنت تستعمل نسخة الحاسوب.':'Vous utilisez l’application installée.'):deskState==='installed'?(isAr()?'التطبيق مثبت على هذا الحاسوب.':'L’application est installée sur cet ordinateur.'):deskState==='available'?(isAr()?'ثبت التطبيق بنافذته وأيقونته الخاصة.':'Installez l’application avec sa propre fenêtre et son icône.'):(isAr()?'افتح هذه الصفحة في تطبيق Claude للحاسوب لتثبيتها.':'Ouvrez cette page dans l’application Claude pour ordinateur pour l’installer comme une vraie application.')}</p>
  ${deskState==='available'&&!isDesk?`<button class="btn pri" id="dinst">${ic('download')}${isAr()?'تثبيت على الحاسوب':'Installer sur l’ordinateur'}</button>`:deskState==='installed'&&!isDesk&&desk.install.open?`<button class="btn" id="dopen">${ic('monitor')}${isAr()?'فتح التطبيق':'Ouvrir l’application'}</button>`:''}</div>
@@ -1228,9 +1233,9 @@ function render(){
  if(S.dbErr==='signedout'){root.innerHTML=`<div class="login"><div><div class="logobox" style="display:inline-block;padding:16px 22px">${LOGOIMG(240)}</div><p style="color:#C9D5EA">${t('app')}</p><p style="color:#C9D5EA">${L==='ar'?'سجل الدخول إلى حسابك على Claude لفتح التطبيق.':'Connectez-vous à votre compte Claude pour ouvrir l’application.'}</p></div></div>`;return}
  if(!S.loaded){root.innerHTML=`<div class="login"><div><div class="logobox" style="display:inline-block;padding:16px 22px">${LOGOIMG(240)}</div><p style="color:#C9D5EA">${S.slow?(L==='ar'?'تعذر الوصول إلى البيانات حاليا. تحقق من الاتصال.':'Les données ne sont pas encore joignables. Vérifiez la connexion.'):(L==='ar'?'جاري التحميل…':'Chargement des données…')}</p></div></div>`;return}
  S.role=myRole();
- const v={dash:vDash,chantiers:vList,chantier:vFiche,form:vForm,users:vUsers,settings:vSettings,profile:vProfile,personnel:vPersonnel,emp:vEmp,paie:vPaie,paieD:vPaieD,import:vImport,paiechantier:vPaieApp,guide:vGuide,planning:vPlanning,budget:vBudget,reporting:vReport,exports:vExport,menu:vMenu,recep:vRecep,mf:vForm2,md:vDetail2}[S.view]||(MOD[S.view]?()=>vMod(S.view):vDash);
+ const v={dash:vDash,chantiers:vList,chantier:vFiche,form:vForm,users:vUsers,settings:vSettings,profile:vProfile,personnel:vPersonnel,emp:vEmp,paie:vPaie,paieD:vPaieD,import:vImport,paiechantier:vPaieApp,guide:vGuide,planning:vPlanning,budget:vBudget,reporting:vReport,exports:vExport,menu:vMenu,recep:vRecep,mf:vForm2,md:vDetail2,...XV}[S.view]||(MOD[S.view]?()=>vMod(S.view):vDash);
  const gqFocused=document.activeElement&&document.activeElement.id;const pos=document.activeElement&&document.activeElement.selectionStart;
- root.innerHTML=shell(v());
+ root.innerHTML=shell(canSee(['md','mf'].includes(S.view)?S.mod:S.view)?v():denied());
  if(gqFocused){const el=document.getElementById(gqFocused);if(el&&el.tagName==='INPUT'&&el.type==='text'){el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}}
 
  resolveNames();
@@ -1256,7 +1261,7 @@ root.addEventListener('click',async e=>{
  if(e.target.closest('[data-mdel]')){const M=MOD[S.mod],o=D(M.col).find(x=>x.id===S.modId);if(o&&await confirmBox(t('del')+' : '+(o.num||o.nom||o.designation||o.titre||o.code||'')+' ?')){try{await db.doc(M.col+'/'+o.id).delete();await logAct('delete',tt(M.title)+' · '+(o.num||o.nom||o.designation||o.titre||o.code||''));toast(t('deleted'));go(S.mod)}catch(err){toast(t('err')+(err.message||err.code),1)}}return}
  if(e.target.closest('[data-mback]')){if(S.view==='recep'||(S.ed&&S.ed.id)){S.ed=null;S.view='md'}else{S.ed=null;S.view=S.mod}render();return}
  const xp=e.target.closest('[data-exp]');if(xp){const[m,f]=xp.dataset.exp.split(':');if(m==='__report')doExport('__report',f,[]);else doExport(m,f,applyF(m,rowsOf(m)),null,'');return}
- const ad=e.target.closest('[data-addl]');if(ad){const k=ad.dataset.addl,f=MOD[S.mod].fields.find(x=>x.k===k);const nv=f.t==='lines'?{designation:'',unite:'U',qte:1,pu:0}:f.t==='offres'?{fournisseurId:'',montant:0}:f.maint?{date:todayIso(),objet:'',montant:0}:f.hist?{date:todayIso(),objet:'',par:S.me.name||''}:{date:todayIso(),mode:'virement',ref:'',montant:0};S.ed[k]=[...(S.ed[k]||[]),nv];render();return}
+ const ad=e.target.closest('[data-addl]');if(ad){const k=ad.dataset.addl,f=MOD[S.mod].fields.find(x=>x.k===k);const nv=f.t==='lines'?{designation:'',unite:'U',qte:1,pu:0}:f.t==='offres'?{fournisseurId:'',montant:0}:f.k3?Object.fromEntries(f.k3.map(([k,ty])=>[k,k==='date'?todayIso():ty==='number'?0:''])):f.maint?{date:todayIso(),objet:'',montant:0}:f.hist?{date:todayIso(),objet:'',par:S.me.name||''}:{date:todayIso(),mode:'virement',ref:'',montant:0};S.ed[k]=[...(S.ed[k]||[]),nv];render();return}
  const rl=e.target.closest('[data-rml]');if(rl){const[k,i]=rl.dataset.rml.split(':');S.ed[k].splice(+i,1);render();return}
  const ma=e.target.closest('[data-ma]');if(ma){await modAction(ma.dataset.ma);return}
  const gd=e.target.closest('[data-guide]');if(gd){const c=demoChantier();if(c)PL.ch=c.id;go('planning');return}
@@ -1299,7 +1304,7 @@ root.addEventListener('input',async e=>{
  if(el.id==='gq'){S.q=el.value;const q=el.value.trim().toLowerCase();const box=document.getElementById('gres');
   if(!q){box.innerHTML='';return}
   const r=visibleC().filter(c=>[c.code,c.nom,c.ville,c.mo,c.responsable,c.conducteur].join(' ').toLowerCase().includes(q)).slice(0,8);
-  box.innerHTML=`<div class="res">${r.length?r.map(c=>`<a data-open="${esc(c.id)}"><b>${esc(c.code)}</b> · ${esc(c.nom)} <small style="color:var(--soft)">${esc(c.ville||'')}</small></a>`).join(''):`<a>${t('none')}</a>`}</div>`}
+  const xr=gsearchX(q);box.innerHTML=`<div class="res">${r.length||xr.length?r.map(c=>`<a data-open="${esc(c.id)}"><b>${esc(c.code)}</b> · ${esc(c.nom)} <small style="color:var(--soft)">${esc(c.ville||'')}</small></a>`).join('')+xr.join(''):`<a>${t('none')}</a>`}</div>`}
  if(el.id==='lq'){S.lf.q=el.value;render()}
  if(el.id==='eq'){EF.q=el.value;render()}
  if(el.dataset.mfq){(S.mf[el.dataset.mfq]=S.mf[el.dataset.mfq]||{}).q=el.value;render()}
@@ -1361,7 +1366,7 @@ root.addEventListener('submit',async e=>{
   if(!o.nom){toast(t('reqf'),1);return}
   if(o.matricule&&S.employes.some(x=>x.id!==cur.id&&normN(x.matricule)===normN(o.matricule))){toast(isAr()?'هذا الرقم موجود مسبقا.':'Ce matricule existe déjà.',1);return}
   if(o.cin&&S.employes.some(x=>x.id!==cur.id&&normN(x.cin)===normN(o.cin))){toast(isAr()?'رقم البطاقة موجود مسبقا.':'Cette CIN existe déjà.',1);return}
-  const now=new Date().toISOString();try{if(cur.id){await db.doc('employes/'+cur.id).update({...o,updatedAt:now});await logAct('update',o.matricule||o.nom)}else{const ref=db.collection('employes').doc();await ref.set({...o,createdAt:now,createdBy:S.me.id||''});await logAct('create',o.matricule||o.nom)}toast(t('saved'));go('personnel')}catch(err){toast(t('err')+(err.message||err.code),1)}}
+  const now=new Date().toISOString();try{if(cur.id){if((cur.chantierId||'')!==(o.chantierId||''))await addAff(cur.id,cur.chantierId||'',o.chantierId||'',tt(['Modification de la fiche salarié','تعديل بطاقة الأجير']));await db.doc('employes/'+cur.id).update({...o,updatedAt:now});await logAct('update',o.matricule||o.nom)}else{const ref=db.collection('employes').doc();await ref.set({...o,createdAt:now,createdBy:S.me.id||''});await logAct('create',o.matricule||o.nom)}toast(t('saved'));go('personnel')}catch(err){toast(t('err')+(err.message||err.code),1)}}
  if(e.target.id==='sf'){const o={...S.cfg};for(const[k,v]of new FormData(e.target))o[k]=String(v).trim();try{await db.doc('config/entreprise').set(o);await logAct('config','');toast(t('saved'))}catch(err){toast(t('err')+(err.message||err.code),1)}}
 });
 
@@ -1507,6 +1512,452 @@ async function mergePC(cid,rows){const ref=db.doc('pc/'+cid);const snap=await re
   const u={n:l.nom,g:l.categorie||'Équipe',code:l.matricule||(w&&w.code)||'',cin:l.cin||(w&&w.cin)||'',l:l.lot||(w&&w.l)||'',jr:l.prixJour,hr:l.prixH,d0:l.jours,h0:l.hsup,tk0:l.taches,rd0:l.retards,av0:l.avances,empId:r.empId||(w&&w.empId)||null};
   if(w)Object.assign(w,u);else P.workers.push({id:id++,...u})}
  await ref.set(P);return before}
+
+
+/* ===================================================================================
+   EXTENSIONS ERP — décembre 2026
+   Sous-traitance · cautions · trésorerie · frais matériel · congés · affectations
+   planning des équipes (glisser-déposer) · favoris · recherche globale · alertes
+   comptes locaux · sauvegarde / restauration · rapports supplémentaires · aide
+   =================================================================================== */
+Object.assign(ICO,{
+ 'star':'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+ 'handshake':'<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>',
+ 'landmark':'<line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/>',
+ 'fuel':'<line x1="3" x2="15" y1="22" y2="22"/><line x1="4" x2="14" y1="9" y2="9"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/>',
+ 'calendar-days':'<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/>',
+ 'key-round':'<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
+ 'archive':'<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+ 'trending-up':'<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+ 'life-buoy':'<circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/><circle cx="12" cy="12" r="4"/>',
+ 'clock':'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>'});
+
+/* ---------- style des nouveaux écrans ---------- */
+(()=>{const st=document.createElement('style');st.textContent=`
+.t-arch{background:#E4E6EA;color:#4A5160}
+.nav a .fav{margin-inline-start:auto;opacity:0;font-size:14px;line-height:1;padding:2px 4px;border-radius:5px;color:#F0A04B;cursor:pointer}
+.nav a:hover .fav,.nav a .fav.on{opacity:1}.nav a .fav:not(.on){color:#7F93B5}
+.nav a .ph+.fav{margin-inline-start:6px}
+.xb-board{display:flex;gap:12px;overflow-x:auto;padding-bottom:10px;align-items:flex-start}
+.xb-col{flex:0 0 240px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:120px;transition:background .15s,border-color .15s}
+.xb-col.over{border-color:var(--accent);background:var(--chip)}
+.xb-col h3{margin:0 0 2px;font-size:14px}.xb-col small.r{color:var(--soft);display:block;margin-bottom:8px;font-size:12px}
+.xb-card{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-bottom:8px;cursor:grab;font-size:13px}
+.xb-card:active{cursor:grabbing}.xb-card.dragging{opacity:.4}
+.xb-card b{display:block;font-size:13.5px}.xb-card .mt{color:var(--soft);font-size:12px}
+.xb-card select{width:100%;margin-top:6px;font-size:12px;padding:3px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.xb-grid{border-collapse:collapse;font-size:12px;min-width:100%}
+.xb-grid th,.xb-grid td{border:1px solid var(--line);padding:4px 5px;text-align:center;white-space:nowrap}
+.xb-grid th.l,.xb-grid td.l{text-align:start;position:sticky;inset-inline-start:0;background:var(--panel);z-index:1;min-width:170px}
+.xb-grid td.cg{background:#F5D9B8;color:#7a3f06;font-weight:600}
+.xb-grid td.cf{outline:2px solid var(--bad);outline-offset:-2px}
+.xb-grid tr.grp td{background:var(--chip);font-weight:700;text-align:start}
+.xb-grid th.we{background:rgba(127,127,127,.12)}
+.xb-pill{display:inline-block;padding:1px 6px;border-radius:6px;color:#fff;font-weight:600;font-size:11px}
+.xb-bars{display:flex;align-items:flex-end;gap:6px;height:170px;padding-top:10px}
+.xb-bars .m{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.xb-bars .pair{display:flex;gap:2px;align-items:flex-end;height:140px;width:100%;justify-content:center}
+.xb-bars .pair i{display:block;width:42%;max-width:16px;border-radius:3px 3px 0 0}
+.xb-bars small{font-size:10px;color:var(--soft)}
+.xb-help h2{margin-top:22px}.xb-help p,.xb-help li{max-width:80ch}
+`;document.head.appendChild(st)})();
+
+/* ---------- libellés ---------- */
+ROLES.splice(ROLES.indexOf('mag'),0,'rh');
+STATUTS.push('arch');
+Object.assign(T,{r_rh:['Responsable RH','مسؤول الموارد البشرية'],arch:['Archivé','مؤرشف'],client:['Client','الزبون'],moe:['Maître d’œuvre','صاحب الإشراف'],
+ g_st:['Sous-traitance','المناولة'],affect:['Planning des équipes','تخطيط الفرق'],tresorerie:['Trésorerie','الخزينة'],comptes:['Comptes et accès','الحسابات والولوج'],
+ backup:['Sauvegarde','النسخ الاحتياطي'],aide:['Aide et documentation','المساعدة والتوثيق'],favoris:['Favoris','المفضلة']});
+FIELDS[1][1].unshift(['client','client']);FIELDS[1][1].splice(3,0,['moe','moe']);
+
+/* ---------- listes de valeurs ---------- */
+const ST_CST=[['projet',['En négociation','قيد التفاوض']],['encours',['En cours','في طور الإنجاز']],['termine',['Terminé','منتهي']],['resilie',['Résilié','مفسوخ']]];
+const TY_CAU=[['provisoire',['Caution provisoire','ضمان مؤقت']],['definitive',['Caution définitive','ضمان نهائي']],['rg',['Caution de retenue de garantie','ضمان الاقتطاع']],['avance',['Caution d’avance / acompte','ضمان التسبيق']],['autre',['Autre','أخرى']]];
+const ST_CAU=[['demandee',['Demandée','مطلوبة']],['active',['Active','سارية']],['mainlevee',['Mainlevée obtenue','رفع اليد']],['expiree',['Expirée','منتهية']]];
+const TY_FE=[['carburant',['Carburant','الوقود']],['entretien',['Entretien','الصيانة']],['reparation',['Réparation','الإصلاح']],['assurance',['Assurance','التأمين']],['controle',['Contrôle technique','الفحص التقني']],['vignette',['Vignette / taxe','الضريبة']],['autre',['Autre frais','مصاريف أخرى']]];
+const TY_CG=[['conge',['Congé payé','عطلة مؤدى عنها']],['maladie',['Maladie','مرض']],['autorisee',['Absence autorisée','غياب مرخص']],['injustifiee',['Absence injustifiée','غياب غير مبرر']],['recup',['Récupération','استرجاع']],['accident',['Accident de travail','حادثة شغل']]];
+const ST_CG=[['demande',['Demandé','مطلوب']],['approuve',['Approuvé','موافق عليه']],['refuse',['Refusé','مرفوض']]];
+const nz=v=>Number(v)||0;
+const sumK=(a,k)=>r2((a||[]).reduce((s,x)=>s+nz(x[k]),0));
+const empOf=id=>S.employes.find(e=>e.id===id)||{};
+const empLab=e=>e&&e.id?((e.matricule?e.matricule+' · ':'')+(e.nom||'')):'';
+const stName=id=>(D('soustraitants').find(x=>x.id===id)||{}).nom||'';
+const addDays=(iso,n)=>{const d=pd(iso);d.setDate(d.getDate()+n);return d.toLocaleDateString('en-CA')};
+const daysBetween=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const inDays=iso=>iso?daysBetween(todayIso(),iso):null;
+
+/* ---------- champ « salarié » et colonnes personnalisées des listes ---------- */
+function stCalc(o){const ht=r2(o.montant),tva=nz(o.tva),ttc=r2(ht*(1+tva/100)),realise=sumK(o.situations,'montant'),rg=r2(realise*nz(o.rg)/100),net=r2(realise*(1+tva/100)-rg),paye=sumK(o.paiements,'montant');
+ return {ht,ttc,realise,rg,net,paye,reste:r2(net-paye)}}
+function stOf(cid){const cs=D('contratsST').filter(o=>o.chantierId===cid&&o.statut!=='projet');let eng=0,real=0,realHT=0,paye=0;
+ for(const o of cs){const c=stCalc(o);eng+=c.ttc;real+=r2(c.realise*(1+nz(o.tva)/100));realHT+=c.realise;paye+=c.paye}
+ return {eng:r2(eng),real:r2(real),realHT:r2(realHT),paye:r2(paye),restEng:r2(Math.max(0,eng-real))}}
+function cgDays(o){if(!o.du||!o.au||o.au<o.du)return 0;let n=0;for(let d=pd(o.du);d<=pd(o.au);d.setDate(d.getDate()+1))if(d.getDay()!==0)n++;return n}
+function eqCost(id,du,au){const ok=x=>(!du||String(x.date||'')>=du)&&(!au||String(x.date||'')<=au);const e=D('equipements').find(x=>x.id===id)||{};
+ return r2((e.maintenances||[]).filter(ok).reduce((a,m)=>a+nz(m.montant),0)+D('fraisEq').filter(f=>f.equipementId===id&&ok(f)).reduce((a,f)=>a+nz(f.montant),0))}
+
+/* ---------- nouveaux modules ---------- */
+MOD.soustraitants={col:'soustraitants',title:['Sous-traitants','المناولون'],icon:'handshake',perm:()=>roleIn('admin','dir','cond','fin'),
+ fields:[F('nom',['Raison sociale','الاسم التجاري'],'text',{req:1,list:1,uniq:1}),F('specialite',['Corps d’état / spécialité','التخصص'],'text',{list:1}),F('contact',['Personne à contacter','الشخص المسؤول'],'text'),
+  F('tel',['Téléphone','الهاتف'],'text',{list:1}),F('email',['Email','البريد'],'text'),F('adresse',['Adresse','العنوان'],'text'),F('ville',['Ville','المدينة'],'text',{list:1}),
+  F('ice',['ICE','ICE'],'text'),F('rc',['RC','السجل التجاري'],'text'),F('cnss',['N° CNSS','رقم الضمان الاجتماعي'],'text'),F('rib',['RIB','رقم الحساب البنكي'],'text'),
+  F('assuranceFin',['Fin de validité de l’assurance','نهاية صلاحية التأمين'],'date',{list:1}),F('attestFin',['Fin de validité des attestations (CNSS, fiscale)','نهاية صلاحية الشواهد'],'date'),
+  F('documents',['Documents administratifs','الوثائق الإدارية'],'files'),F('note',['Note','ملاحظة'],'textarea')],
+ extraCols:[[['Contrats','العقود'],o=>D('contratsST').filter(c=>c.sousTraitantId===o.id).length],
+  [['Montant HT des contrats','مبلغ العقود'],o=>fmt(D('contratsST').filter(c=>c.sousTraitantId===o.id&&c.statut!=='resilie').reduce((a,c)=>a+nz(c.montant),0))],
+  [['Reste à payer','الباقي للأداء'],o=>{const s=D('contratsST').filter(c=>c.sousTraitantId===o.id).reduce((a,c)=>a+stCalc(c).reste,0);return `<b class="num" style="color:${s>0?'var(--warn)':'inherit'}">${fmt(s)}</b>`}]],sort:'nom'};
+MOD.contratsST={col:'contratsST',title:['Contrats de sous-traitance','عقود المناولة'],icon:'file-plus',perm:()=>roleIn('admin','dir','cond','fin'),num:'CST',
+ fields:[F('num',['N° contrat','رقم العقد'],'text',{list:1}),F('date',['Date de signature','تاريخ التوقيع'],'date',{req:1,list:1,def:'today'}),F('chantierId',['Chantier','الورش'],'chantier',{req:1,list:1}),F('lotId',['Lot attribué','الحصة'],'lot'),
+  F('sousTraitantId',['Sous-traitant','المناول'],'ref',{ref:'soustraitants',req:1,list:1}),F('objet',['Objet / travaux attribués','موضوع العقد'],'text',{req:1,list:1}),
+  F('debut',['Début des travaux','بداية الأشغال'],'date'),F('fin',['Fin contractuelle','النهاية التعاقدية'],'date',{list:1}),F('montant',['Montant HT du contrat','مبلغ العقد دون ضريبة'],'money',{req:1,list:1,sum:1}),
+  F('tva',['TVA (%)','الضريبة (%)'],'select',{o:TVA.map(String),def:'20'}),F('rg',['Retenue de garantie (%)','الضمان المحتجز (%)'],'number',{def:10}),F('statut',['Statut','الحالة'],'select',{o:ST_CST,list:1,def:'encours'}),
+  F('situations',['Situations / décomptes (montant HT de la période)','الوضعيات والكشوفات'],'pays',{k3:[['date','date'],['ref','text'],['objet','text'],['montant','number']],hd:{ref:['N° décompte','رقم الكشف'],objet:['Travaux de la période','أشغال الفترة'],montant:['Montant HT','المبلغ']}}),
+  F('paiements',['Paiements effectués','الأداءات'],'pays'),F('fichiers',['Contrat et pièces','العقد والوثائق'],'files'),F('note',['Note','ملاحظة'],'textarea')],
+ calc:stCalc,lb:{realise:['Réalisé HT (situations)','المنجز'],ht:['Montant HT du contrat','مبلغ العقد'],ttc:['Contrat TTC','العقد مع الضريبة'],net:['Dû (TTC − retenue)','المستحق']},
+ extraCols:[[['Avancement','التقدم'],o=>{const c=stCalc(o);return (c.ht?Math.round(c.realise/c.ht*100):0)+' %'}],[['Réalisé HT','المنجز'],o=>fmt(stCalc(o).realise)],[['Payé','المؤدى'],o=>fmt(stCalc(o).paye)],
+  [['Reste à payer','الباقي'],o=>{const r=stCalc(o).reste;return `<b class="num" style="color:${r>0?'var(--warn)':'var(--ok)'}">${fmt(r)}</b>`}]],sort:'date desc',
+ before:o=>{if(o.debut&&o.fin&&o.fin<o.debut)return tt(['La fin est avant le début.','النهاية قبل البداية.']);const c=stCalc(o);if(c.ht&&c.realise>c.ht*1.0001)toast(tt(['Attention : les situations dépassent le montant du contrat.','تنبيه: الوضعيات تتجاوز مبلغ العقد.']),1);
+  if(c.paye>c.net+0.01)return tt(['Les paiements dépassent le montant dû.','الأداءات تتجاوز المستحق.'])}};
+MOD.cautions={col:'cautions',title:['Cautions bancaires','الضمانات البنكية'],icon:'landmark',perm:()=>roleIn('admin','dir','fin'),num:'CAU',
+ fields:[F('num',['Référence interne','المرجع'],'text',{list:1}),F('type',['Type','النوع'],'select',{o:TY_CAU,list:1,def:'definitive'}),F('chantierId',['Chantier','الورش'],'chantier',{req:1,list:1}),
+  F('beneficiaire',['Bénéficiaire (maître d’ouvrage)','المستفيد'],'text'),F('banque',['Banque','البنك'],'text',{req:1,list:1}),F('reference',['N° de la caution','رقم الضمان'],'text'),
+  F('montant',['Montant','المبلغ'],'money',{req:1,list:1,sum:1}),F('dateEmission',['Date d’émission','تاريخ الإصدار'],'date',{def:'today'}),F('echeance',['Échéance / validité','تاريخ الانتهاء'],'date',{list:1}),
+  F('statut',['Statut','الحالة'],'select',{o:ST_CAU,list:1,def:'active'}),F('dateMainlevee',['Date de mainlevée','تاريخ رفع اليد'],'date'),F('commission',['Commission bancaire','عمولة البنك'],'money'),
+  F('fichiers',['Pièces','الوثائق'],'files'),F('note',['Note','ملاحظة'],'textarea')],sort:'echeance',
+ before:o=>{if(o.statut==='mainlevee'&&!o.dateMainlevee)o.dateMainlevee=todayIso()}};
+MOD.fraisEq={col:'fraisEq',title:['Entretiens, carburant et frais','الصيانة والوقود والمصاريف'],icon:'fuel',perm:()=>roleIn('admin','dir','cond','mag'),num:'FE',
+ fields:[F('num',['Référence','المرجع'],'text'),F('date',['Date','التاريخ'],'date',{req:1,list:1,def:'today'}),F('equipementId',['Matériel / véhicule','العتاد'],'ref',{ref:'equipements',req:1,list:1}),
+  F('type',['Type de frais','نوع المصاريف'],'select',{o:TY_FE,req:1,list:1,def:'carburant'}),F('chantierId',['Chantier','الورش'],'chantier',{list:1}),F('montant',['Montant TTC','المبلغ'],'money',{req:1,list:1,sum:1}),
+  F('quantite',['Litres (carburant)','اللترات'],'number',{list:1}),F('compteur',['Compteur (km ou heures)','العداد'],'number'),F('prochaine',['Prochaine échéance','الأجل القادم'],'date',{list:1}),
+  F('fournisseurId',['Fournisseur / garage','المورد'],'ref',{ref:'fournisseurs'}),F('justificatifs',['Justificatifs','المبررات'],'files'),F('note',['Note','ملاحظة'],'textarea')],sort:'date desc',
+ before:o=>{if(nz(o.montant)<=0)return tt(['Le montant doit être positif.','يجب أن يكون المبلغ موجبا.']);const e=D('equipements').find(x=>x.id===o.equipementId);if(e&&!o.chantierId&&e.chantierId)o.chantierId=e.chantierId}};
+MOD.conges={col:'conges',title:['Congés et absences','العطل والغيابات'],icon:'calendar-clock',perm:()=>roleIn('admin','dir','rh','cond'),
+ fields:[F('empId',['Salarié','الأجير'],'emp',{req:1,list:1}),F('type',['Type','النوع'],'select',{o:TY_CG,list:1,def:'conge'}),F('du',['Du','من'],'date',{req:1,list:1,def:'today'}),F('au',['Au (inclus)','إلى'],'date',{req:1,list:1,def:'today'}),
+  F('statut',['Statut','الحالة'],'select',{o:ST_CG,list:1,def:'approuve'}),F('motif',['Motif','السبب'],'text'),F('justificatif',['Justificatif','المبرر'],'files')],
+ extraCols:[[['Jours ouvrables','أيام العمل'],o=>cgDays(o)],[['Chantier','الورش'],o=>esc(chName(empOf(o.empId).chantierId)||'—')]],sort:'du desc',
+ before:o=>{if(o.au<o.du)return tt(['La date de fin est avant la date de début.','تاريخ النهاية قبل البداية.']);
+  const ov=D('conges').find(x=>x.id!==o.id&&x.empId===o.empId&&x.statut!=='refuse'&&x.du<=o.au&&x.au>=o.du);if(ov&&o.statut!=='refuse')return tt(['Ce salarié a déjà une absence sur cette période (','لهذا الأجير غياب في هذه الفترة ('])+fd(ov.du)+' → '+fd(ov.au)+').'}};
+MOD.affectations={col:'affectations',title:['Historique des affectations','سجل التعيينات'],icon:'arrow-left-right',perm:()=>roleIn('admin','dir','rh','cond','chef'),
+ fields:[F('empId',['Salarié','الأجير'],'emp',{req:1,list:1}),F('date',['Date d’effet','تاريخ السريان'],'date',{req:1,list:1,def:'today'}),F('deChantierId',['Chantier d’origine','الورش الأصلي'],'chantier',{list:1}),
+  F('chantierId',['Nouveau chantier (vide = non affecté)','الورش الجديد'],'chantier',{list:1}),F('motif',['Motif','السبب'],'text',{list:1}),F('par',['Décidé par','قرره'],'text')],sort:'date desc',
+ before:o=>{const e=empOf(o.empId);if(!o.id&&!o.deChantierId)o.deChantierId=chOn(e,addDays(o.date,-1))||'';if((o.deChantierId||'')===(o.chantierId||''))return tt(['Le nouveau chantier est identique à l’ancien.','الورش الجديد هو نفسه القديم.']);
+  if(!o.par)o.par=S.me.name||'';if(o.date<=todayIso()){o.applique=true;syncEmp(o.empId)}else o.applique=false}};
+COLS2.push('soustraitants','contratsST','cautions','fraisEq','conges','affectations');
+for(const k of ['soustraitants','contratsST','cautions','fraisEq','conges','affectations'])T[k]=MOD[k].title;
+
+/* matériel : immatriculation, assurance, contrôle technique, coût d'exploitation */
+(()=>{const E=MOD.equipements,i=E.fields.findIndex(f=>f.k==='maintenances');
+ E.fields.splice(i,0,F('immatriculation',['Immatriculation / n° de série','رقم التسجيل'],'text',{list:1}),F('assuranceFin',['Fin d’assurance','نهاية التأمين'],'date'),F('controleFin',['Prochain contrôle technique','الفحص التقني القادم'],'date'));
+ E.extraCols=[[['Coût d’exploitation','كلفة الاستغلال'],o=>fmt(eqCost(o.id))]];
+ E.info=o=>{const fs=D('fraisEq').filter(f=>f.equipementId===o.id).sort((a,b)=>String(b.date).localeCompare(String(a.date)));const by={};for(const f of fs)by[f.type]=(by[f.type]||0)+nz(f.montant);
+  const lit=fs.filter(f=>f.type==='carburant').reduce((a,f)=>a+nz(f.quantite),0);
+  return `<div class="kpis"><div class="kpi"><small>${tt(['Coût d’exploitation total','كلفة الاستغلال'])}</small><b class="num">${fmt(eqCost(o.id))}</b></div>${Object.entries(by).map(([k,v])=>`<div class="kpi"><small>${esc(lab(TY_FE,k))}</small><b class="num">${fmt(v)}</b></div>`).join('')}${lit?`<div class="kpi"><small>${tt(['Carburant (litres)','الوقود (لتر)'])}</small><b class="num">${fmt(lit)}</b></div>`:''}</div>
+  <section class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${tt(['Frais enregistrés','المصاريف المسجلة'])}</h2>${MOD.fraisEq.perm()?`<button class="btn" data-xnewfe="${esc(o.id)}">${ic('plus')}${tt(['Ajouter un frais','إضافة'])}</button>`:''}</div>
+  ${fs.slice(0,12).map(f=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0;cursor:pointer" data-mopen="fraisEq:${esc(f.id)}"><span>${fd(f.date)} · ${esc(lab(TY_FE,f.type))}${f.prochaine?' · '+tt(['échéance ','الأجل '])+fd(f.prochaine):''}</span><b class="num">${fmt(f.montant)}</b></div>`).join('')||`<p class="sub">${t('nothing')}</p>`}</section>`}})();
+
+/* documents : rattachement à un salarié, un fournisseur, un sous-traitant ou un client */
+(()=>{const Dm=MOD.documents,i=Dm.fields.findIndex(f=>f.k==='versions');
+ Dm.fields.splice(i,0,F('client',['Client','الزبون'],'text'),F('empId',['Salarié','الأجير'],'emp'),F('fournisseurId',['Fournisseur','المورد'],'ref',{ref:'fournisseurs'}),F('sousTraitantId',['Sous-traitant','المناول'],'ref',{ref:'soustraitants'}));
+ Dm.extraCols.unshift([['Rattachement','الارتباط'],o=>esc([o.client,empOf(o.empId).nom,(D('fournisseurs').find(x=>x.id===o.fournisseurId)||{}).nom,stName(o.sousTraitantId)].filter(Boolean).join(' · ')||(o.chantierId?'':tt(['Entreprise','المقاولة'])))]);
+ Dm.perm=()=>roleIn('admin','dir','cond','chef','fin','rh')})();
+
+/* ---------- affectations : position d'un salarié à une date ---------- */
+function affsOf(eid){return D('affectations').filter(a=>a.empId===eid).sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.createdAt||'').localeCompare(String(b.createdAt||'')))}
+function chOn(e,day){if(!e||!e.id)return '';const as=affsOf(e.id);if(!as.length)return e.chantierId||'';let cur=null;for(const a of as)if(String(a.date)<=day)cur=a;
+ const td=todayIso();
+ /* fiche modifiée ailleurs (import du pointage…) après la dernière affectation : la fiche fait foi */
+ if(cur&&cur.date<=td&&day>=td&&e.updatedAt&&String(e.updatedAt)>String(cur.createdAt||'')&&!as.some(a=>a.date>td&&a.date<=day))return e.chantierId||'';
+ if(cur)return cur.chantierId||'';const fut=as[0];return day<todayIso()?(fut.deChantierId||''):(e.chantierId||fut.deChantierId||'')}
+function cgOn(eid,day){return D('conges').find(c=>c.empId===eid&&c.statut!=='refuse'&&c.du<=day&&c.au>=day)}
+async function syncEmp(eid){if(!S.canWrite)return;const e=empOf(eid);if(!e.id)return;setTimeout(async()=>{const now=chOn(empOf(eid),todayIso());if((empOf(eid).chantierId||'')!==now){try{await db.doc('employes/'+eid).update({chantierId:now,updatedAt:new Date().toISOString()})}catch(er){}}},400)}
+async function addAff(eid,de,vers,motif,date){const d=date||todayIso();const o={empId:eid,date:d,deChantierId:de||'',chantierId:vers||'',motif:motif||'',par:S.me.name||'',applique:d<=todayIso(),createdAt:new Date().toISOString(),createdBy:S.me.id||''};
+ await db.collection('affectations').add(o);await logAct('update',tt(['Affectation','تعيين'])+' · '+(empOf(eid).nom||'')+' → '+(chName(vers)||tt(['non affecté','غير معين'])));if(o.applique)syncEmp(eid)}
+/* applique une fois par jour les affectations planifiées dont la date est arrivée */
+let _affDay='';function applyDueAff(){if(!S.loaded||!S.canWrite||_affDay===todayIso()||!S.d.affectations)return;_affDay=todayIso();
+ for(const a of D('affectations').filter(a=>!a.applique&&a.date<=todayIso())){db.doc('affectations/'+a.id).update({applique:true}).catch(()=>{});syncEmp(a.empId)}}
+function affConflicts(){const out=[],td=todayIso();const by={};
+ for(const a of D('affectations').filter(a=>a.date>=td&&a.chantierId)){const c=cgOn(a.empId,a.date);if(c)out.push({k:'cfc:'+a.id,a,txt:tt(['Affectation pendant une absence','تعيين خلال غياب'])})}
+ for(const e of S.employes.filter(e=>(e.statut||'actif')==='actif'&&e.chantierId)){const c=S.chantiers.find(x=>x.id===e.chantierId);if(c&&['term','arch','susp'].includes(c.statut))out.push({k:'cfs:'+e.id+':'+c.statut,e,txt:tt(['Affecté à un chantier ','معين في ورش '])+t(c.statut).toLowerCase()})}
+ for(const e of S.employes.filter(e=>(e.statut||'actif')!=='actif'))for(const a of affsOf(e.id).filter(a=>a.date>=td&&a.chantierId))out.push({k:'cfi:'+a.id,a,txt:tt(['Salarié inactif avec une affectation à venir','أجير غير نشط بتعيين قادم'])});
+ return out}
+
+/* ---------- finances : sous-traitance intégrée au coût des chantiers ---------- */
+/* (injection dans finOf, voir le correctif) */
+
+/* ---------- planning des équipes ---------- */
+const AF={mode:'board',range:'semaine',ref:'',ch:'',eq:'',q:'',grp:1};
+const PAL_C=['#1F4E8C','#C2620E','#1E8A4C','#7C4DBA','#B8322A','#0F7C86','#8A6D1B','#3E5C9A','#A0436B','#4B7F2A'];
+const colC=id=>{const i=S.chantiers.findIndex(c=>c.id===id);return i<0?'#8A95A6':PAL_C[i%PAL_C.length]};
+const eqOf=e=>e.equipe||e.categorie||'—';
+function vAffect(){if(!AF.ref)AF.ref=todayIso();const cs=visibleC();const canW=MOD.affectations.perm();
+ const emps=S.employes.filter(e=>(e.statut||'actif')==='actif'&&(!AF.eq||eqOf(e)===AF.eq)&&(!AF.q||normN([e.nom,e.matricule].join(' ')).includes(normN(AF.q))));
+ const eqs=[...new Set(S.employes.map(eqOf))].sort();const cf=affConflicts();
+ const head=`<div class="row" style="justify-content:space-between;margin-bottom:6px"><div><h1>${t('affect')}</h1><p class="sub" style="margin:0">${tt(['Qui travaille où, jour par jour. Glissez une fiche vers un autre chantier pour la déplacer.','من يعمل أين، يوما بيوم. اسحب البطاقة إلى ورش آخر لنقلها.'])}</p></div>
+ <div class="row"><button class="btn" data-go="conges">${ic('calendar-clock')}${tt(['Congés','العطل'])}</button><button class="btn" data-go="affectations">${ic('history')}${tt(['Historique','السجل'])}</button><button class="btn" id="xafexp">${ic('file-spreadsheet')}Excel</button></div></div>
+ <div class="filters"><select id="xafm">${opt('board',tt(['Tableau par chantier (glisser-déposer)','لوحة حسب الورش']),AF.mode)}${opt('grid',tt(['Calendrier par salarié','جدول حسب الأجير']),AF.mode)}</select>
+ ${AF.mode==='grid'?`<select id="xafr">${[['jour',['Jour','يوم']],['semaine',['Semaine','أسبوع']],['mois',['Mois','شهر']]].map(([a,b])=>opt(a,tt(b),AF.range)).join('')}</select><select id="xafc">${opt('',tt(['Tous les chantiers','جميع الأوراش']),AF.ch)}${cs.map(c=>opt(c.id,c.code+' · '+c.nom,AF.ch)).join('')}</select><label class="chk" style="display:inline-flex"><input type="checkbox" id="xafg" ${AF.grp?'checked':''}> ${tt(['Grouper par équipe','تجميع حسب الفريق'])}</label>`:''}
+ <input type="date" id="xafd" value="${esc(AF.ref)}" aria-label="date"><select id="xafe">${opt('',tt(['Toutes les équipes','جميع الفرق']),AF.eq)}${eqs.map(q=>opt(q,q,AF.eq)).join('')}</select>
+ <input type="text" id="xafq" value="${esc(AF.q)}" placeholder="${tt(['Salarié…','الأجير…'])}" style="max-width:180px"></div>
+ ${cf.length?`<div class="note" style="border-color:var(--bad)">${ic('alert-triangle')} <b>${cf.length} ${tt(['conflit(s) d’affectation','تعارض']) }</b> : ${cf.slice(0,4).map(x=>esc((x.e||empOf(x.a&&x.a.empId)).nom||'')+' — '+esc(x.txt)+(x.a?' ('+fd(x.a.date)+')':'')).join(' · ')}</div>`:''}`;
+ if(!S.employes.length)return head+`<div class="card empty">${tt(['Aucun salarié. Ajoutez-les dans Personnel ou importez un fichier de pointage.','لا يوجد أجراء.'])}</div>`;
+ if(AF.mode==='board'){const day=AF.ref;const cols=[...cs.filter(c=>!['term','arch'].includes(c.statut)||emps.some(e=>chOn(e,day)===c.id)).map(c=>[c.id,c]),['',null]];
+  const card=e=>{const cg=cgOn(e.id,day);const cur=chOn(e,day);return `<div class="xb-card" ${canW?'draggable="true"':''} data-xdrag="${esc(e.id)}"><b>${esc(e.nom||'')}</b><span class="mt">${esc(e.matricule||'')} · ${esc(eqOf(e))}</span>${cg?` <span class="tag t-susp" style="font-size:11px">${esc(lab(TY_CG,cg.type))}</span>`:''}
+   ${canW?`<select data-xmv="${esc(e.id)}" aria-label="${tt(['Déplacer vers','نقل إلى'])}"><option value="__">${tt(['Déplacer vers…','نقل إلى…'])}</option>${cols.filter(([id])=>id!==cur).map(([id,c])=>`<option value="${esc(id)}">${c?esc(c.code):tt(['Non affecté','غير معين'])}</option>`).join('')}</select>`:''}</div>`};
+  return head+`<p class="sub">${tt(['Situation au ','الوضعية في '])}<b>${fd(day)}</b>${day>todayIso()?tt([' (déplacement planifié : il prendra effet à cette date)',' (نقل مبرمج)']):''}</p><div class="xb-board">${cols.map(([id,c])=>{const list=emps.filter(e=>chOn(e,day)===id);
+   return `<div class="xb-col" data-xdrop="${esc(id)}"><h3>${c?`<span class="xb-pill" style="background:${colC(id)}">${esc(c.code)}</span> ${esc(c.nom)}`:tt(['Non affectés','غير معينين'])}</h3><small class="r">${list.length} ${tt(['salarié(s)','أجير'])}${c&&(c.responsable||c.chef)?' · '+tt(['Resp. ','المسؤول '])+esc(c.chef||c.responsable):''}</small>${list.map(card).join('')}</div>`}).join('')}</div>`}
+ const days=afDays();const rows=emps.filter(e=>!AF.ch||days.some(d=>chOn(e,d)===AF.ch)).sort((a,b)=>AF.grp?eqOf(a).localeCompare(eqOf(b))||String(a.nom).localeCompare(String(b.nom)):String(a.nom).localeCompare(String(b.nom)));
+ const cfK=new Set();for(const x of cf)if(x.a)cfK.add(x.a.empId+'|'+x.a.date);
+ let lastG=null;const body=rows.map(e=>{let g='';if(AF.grp&&eqOf(e)!==lastG){lastG=eqOf(e);g=`<tr class="grp"><td colspan="${days.length+2}">${esc(lastG)} · ${rows.filter(x=>eqOf(x)===lastG).length}</td></tr>`}
+  let nb=0;const cells=days.map(d=>{const cg=cgOn(e.id,d),c=chOn(e,d),cc=S.chantiers.find(x=>x.id===c);if(!cg&&c&&pd(d).getDay()!==0)nb++;const bad=cfK.has(e.id+'|'+d);
+   return cg?`<td class="cg${bad?' cf':''}" title="${esc(lab(TY_CG,cg.type))}">${esc(lab(TY_CG,cg.type).slice(0,4))}</td>`:`<td class="${bad?'cf':''}">${cc?`<span class="xb-pill" style="background:${colC(c)}" title="${esc(cc.nom)}">${esc(cc.code)}</span>`:'<span style="color:var(--soft)">—</span>'}</td>`}).join('');
+  return g+`<tr><td class="l"><b data-emp="${esc(e.id)}" style="cursor:pointer">${esc(e.nom||'')}</b><br><small style="color:var(--soft)">${esc(e.matricule||'')}</small></td>${cells}<td class="num"><b>${nb}</b></td></tr>`}).join('');
+ return head+`<section class="card" style="overflow-x:auto"><table class="xb-grid"><thead><tr><th class="l">${tt(['Salarié','الأجير'])}</th>${days.map(d=>{const x=pd(d);return `<th class="${x.getDay()===0?'we':''}">${['D','L','M','M','J','V','S'][x.getDay()]}<br>${x.getDate()}</th>`}).join('')}<th>${tt(['Jours','أيام'])}</th></tr></thead><tbody>${body||`<tr><td colspan="${days.length+2}">${t('nothing')}</td></tr>`}</tbody></table></section>
+ <p class="sub">${tt(['« Jours » = jours prévus sur un chantier (hors dimanches et absences). Les absences viennent du module Congés.','الأيام = أيام العمل المبرمجة.'])}</p>`}
+function afDays(){const r=pd(AF.ref)||today();let a,n;if(AF.range==='jour'){a=r;n=1}else if(AF.range==='mois'){a=new Date(r.getFullYear(),r.getMonth(),1);n=new Date(r.getFullYear(),r.getMonth()+1,0).getDate()}else{a=new Date(r.getFullYear(),r.getMonth(),r.getDate()-((r.getDay()+6)%7));n=7}
+ return [...Array(n)].map((_,i)=>new Date(a.getFullYear(),a.getMonth(),a.getDate()+i).toLocaleDateString('en-CA'))}
+async function moveEmp(eid,to){const e=empOf(eid);const day=AF.ref||todayIso();const from=chOn(e,day);if((from||'')===(to||''))return;
+ const cg=cgOn(eid,day);if(cg&&to&&!(await confirmBox(tt(['Ce salarié est absent ce jour-là (','هذا الأجير غائب ('])+lab(TY_CG,cg.type)+tt([']). Confirmer le déplacement ?','). تأكيد النقل؟']))))return;
+ try{await addAff(eid,from,to,tt(['Planning des équipes','تخطيط الفرق']),day);toast(t('saved'))}catch(er){toast(t('err')+(er.message||er.code),1)}}
+
+/* ---------- trésorerie ---------- */
+const TR={ch:'',n:12};
+function tresoData(cid,du,au){const okC=o=>!cid||o.chantierId===cid,ids=new Set(visibleC().map(c=>c.id)),okV=o=>!o.chantierId||ids.has(o.chantierId);
+ const mv=[];const add=(date,sens,montant,src,lib,ch)=>{if(!date||!montant)return;if(du&&date<du)return;if(au&&date>au)return;mv.push({date,sens,montant:r2(montant),src,lib,ch})};
+ for(const f of D('factures').filter(f=>okC(f)&&okV(f)&&f.type!=='devis'&&!['brouillon','annulee'].includes(f.statut)))for(const p of f.paiements||[])add(p.date,1,nz(p.montant),tt(['Client','زبون']),f.num,f.chantierId);
+ for(const d of D('depenses').filter(d=>okC(d)&&okV(d)&&d.statut==='validee'))for(const p of d.paiements||[])add(p.date,-1,nz(p.montant),tt(['Fournisseur','مورد']),d.designation,d.chantierId);
+ for(const p of S.paies.filter(p=>okC(p)&&okV(p)&&p.statut!=='annulée'))add(p.au||p.du,-1,nz(p.net),tt(['Paie','الأجور']),fd(p.du)+' → '+fd(p.au),p.chantierId);
+ for(const o of D('contratsST').filter(o=>okC(o)&&okV(o)))for(const p of o.paiements||[])add(p.date,-1,nz(p.montant),tt(['Sous-traitant','مناول']),o.num+' · '+stName(o.sousTraitantId),o.chantierId);
+ for(const o of D('cautions').filter(o=>okC(o)&&okV(o)))if(nz(o.commission))add(o.dateEmission,-1,nz(o.commission),tt(['Banque','بنك']),o.banque,o.chantierId);
+ return mv.sort((a,b)=>a.date.localeCompare(b.date))}
+function tresoPrev(cid){const okC=o=>!cid||o.chantierId===cid;let cli=0,frs=0,stt=0,rgC=0,rgS=0;
+ for(const f of D('factures').filter(f=>okC(f)&&f.type!=='devis'&&!['brouillon','annulee'].includes(f.statut))){const c=facCalc(f);cli+=Math.max(0,c.reste);rgC+=c.rg||0}
+ for(const d of D('depenses').filter(d=>okC(d)&&d.statut==='validee'))frs+=Math.max(0,depCalc(d).reste);
+ for(const o of D('contratsST').filter(okC)){const c=stCalc(o);stt+=Math.max(0,c.reste);rgS+=c.rg}
+ const cau=D('cautions').filter(o=>okC(o)&&o.statut==='active').reduce((a,o)=>a+nz(o.montant),0);return {cli:r2(cli),frs:r2(frs),stt:r2(stt),rgC:r2(rgC),rgS:r2(rgS),cau:r2(cau)}}
+function monthsBack(n){const now=new Date();return [...Array(n)].map((_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-n+1+i,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})}
+const mLab=m=>['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][+m.slice(5)-1]+' '+m.slice(2,4);
+function vTreso(){if(!roleIn('admin','dir','fin')&&!S.me.isOwner)return `<h1>${t('tresorerie')}</h1><div class="note">${t('ro')}</div>`;const cs=visibleC();
+ const ms=monthsBack(TR.n);const mv=tresoData(TR.ch,ms[0]+'-01','');const P=tresoPrev(TR.ch);
+ const before=tresoData(TR.ch,'',addDays(ms[0]+'-01',-1)).reduce((a,x)=>a+x.sens*x.montant,0);let cum=before;
+ const rows=ms.map(m=>{const e=mv.filter(x=>x.sens>0&&x.date.startsWith(m)).reduce((a,x)=>a+x.montant,0),d=mv.filter(x=>x.sens<0&&x.date.startsWith(m)).reduce((a,x)=>a+x.montant,0);cum+=e-d;return {m,e:r2(e),d:r2(d),s:r2(e-d),c:r2(cum)}});
+ const te=rows.reduce((a,r)=>a+r.e,0),tdc=rows.reduce((a,r)=>a+r.d,0),mx=Math.max(1,...rows.map(r=>Math.max(r.e,r.d)));
+ const k=(l,v,cls='')=>`<div class="kpi ${cls}"><small>${l}</small><b class="num" style="font-size:20px">${fmt(v)}</b></div>`;
+ return `<div class="row" style="justify-content:space-between;margin-bottom:6px"><div><h1>${t('tresorerie')}</h1><p class="sub" style="margin:0">${tt(['Encaissements et décaissements réels, mois par mois','المداخيل والمصاريف الفعلية شهريا'])}</p></div><div class="row"><button class="btn" data-xtrx="xlsx">${ic('file-spreadsheet')}Excel</button><button class="btn" data-xtrx="pdf">${ic('file-down')}PDF</button></div></div>
+ <div class="filters"><select id="xtrc">${opt('',tt(['Toute l’entreprise (consolidé)','كل المقاولة']),TR.ch)}${cs.map(c=>opt(c.id,c.code+' · '+c.nom,TR.ch)).join('')}</select><select id="xtrn">${[6,12,24].map(n=>opt(String(n),n+' '+tt(['mois','شهر']),String(TR.n))).join('')}</select></div>
+ <div class="kpis">${k(tt(['Encaissé sur la période','المحصل']),te)}${k(tt(['Décaissé sur la période','المؤدى']),tdc)}${k(tt(['Solde de la période','رصيد الفترة']),te-tdc,te-tdc<0?'r':'g')}${k(tt(['Trésorerie cumulée','الخزينة التراكمية']),rows.length?rows[rows.length-1].c:0,(rows.length?rows[rows.length-1].c:0)<0?'r':'')}</div>
+ <div class="kpis">${k(tt(['Reste à encaisser (clients)','الباقي للتحصيل']),P.cli)}${k(tt(['Reste à payer fournisseurs','الباقي للموردين']),P.frs,P.frs?'w':'')}${k(tt(['Reste à payer sous-traitants','الباقي للمناولين']),P.stt,P.stt?'w':'')}${k(tt(['Retenues de garantie clients','الضمانات المحتجزة']),P.rgC)}${k(tt(['Retenues sur sous-traitants','الضمانات على المناولين']),P.rgS)}${k(tt(['Cautions bancaires actives','الضمانات البنكية']),P.cau)}</div>
+ <section class="card" style="margin-bottom:16px"><h2>${tt(['Flux mensuels','التدفقات الشهرية'])}</h2><div class="legend"><span><i style="background:var(--ok)"></i>${tt(['Encaissements','المداخيل'])}</span><span><i style="background:var(--bad)"></i>${tt(['Décaissements','المصاريف'])}</span></div>
+ <div class="xb-bars">${rows.map(r=>`<div class="m" title="${mLab(r.m)} : +${fmt(r.e)} / −${fmt(r.d)}"><div class="pair"><i style="height:${r.e/mx*100}%;background:var(--ok)"></i><i style="height:${r.d/mx*100}%;background:var(--bad)"></i></div><small>${mLab(r.m)}</small></div>`).join('')}</div></section>
+ <section class="card" style="overflow-x:auto"><table class="stackt"><thead><tr><th>${tt(['Mois','الشهر'])}</th><th class="r">${tt(['Encaissements','المداخيل'])}</th><th class="r">${tt(['Décaissements','المصاريف'])}</th><th class="r">${tt(['Solde du mois','رصيد الشهر'])}</th><th class="r">${tt(['Trésorerie cumulée','التراكمي'])}</th></tr></thead><tbody>
+ ${rows.map(r=>`<tr style="cursor:default"><td>${mLab(r.m)}</td><td class="r num">${fmt(r.e)}</td><td class="r num">${fmt(r.d)}</td><td class="r num" style="color:${r.s<0?'var(--bad)':'inherit'}">${fmt(r.s)}</td><td class="r num" style="font-weight:700;color:${r.c<0?'var(--bad)':'inherit'}">${fmt(r.c)}</td></tr>`).join('')}</tbody></table></section>
+ <div class="note">${tt(['Sources : règlements saisis sur les factures clients, paiements des dépenses validées, paies importées (à la date de fin de période), paiements aux sous-traitants et commissions des cautions. Les frais de matériel ne sont pas repris ici pour ne pas les compter deux fois s’ils sont aussi saisis en dépenses.','المصادر: الأداءات المسجلة.'])}</div>`}
+function tresoTable(cid,du,au){const mv=tresoData(cid,du,au);const H=[tt(['Date','التاريخ']),tt(['Sens','الاتجاه']),tt(['Origine','المصدر']),tt(['Libellé','البيان']),tt(['Chantier','الورش']),tt(['Encaissement','مدخول']),tt(['Décaissement','مصروف']),tt(['Solde cumulé','الرصيد'])];let c=0;
+ return {H,R:mv.map(x=>{c+=x.sens*x.montant;return [fd(x.date),x.sens>0?tt(['Entrée','دخول']):tt(['Sortie','خروج']),x.src,x.lib||'',chName(x.ch)||'',x.sens>0?x.montant:0,x.sens<0?x.montant:0,r2(c)]}),title:tt(['Trésorerie','الخزينة'])}}
+
+/* ---------- tableau de bord : RH, chiffre d'affaires mensuel ---------- */
+function dashExtra(cs){const ids=new Set(cs.map(c=>c.id));ensureAtt();const td=todayIso();
+ const emp=S.employes.filter(e=>(e.statut||'actif')==='actif'&&(!e.chantierId||ids.has(e.chantierId)));
+ const cg=emp.filter(e=>cgOn(e.id,td)).length,pres=emp.filter(e=>['present','late'].includes(attOf(e))).length,abs=emp.filter(e=>attOf(e)==='absent').length,nonAff=emp.filter(e=>!e.chantierId).length;
+ const ms=monthsBack(12);const fac=D('factures').filter(f=>ids.has(f.chantierId)&&f.type!=='devis'&&!['brouillon','annulee'].includes(f.statut));
+ const ca=ms.map(m=>fac.filter(f=>String(f.date||'').startsWith(m)).reduce((a,f)=>a+facCalc(f).ht,0)),en=ms.map(m=>fac.reduce((a,f)=>a+(f.paiements||[]).filter(p=>String(p.date||'').startsWith(m)).reduce((s,p)=>s+nz(p.montant),0),0));const mx=Math.max(1,...ca,...en);
+ const st=cs.reduce((a,c)=>{const s=stOf(c.id);return {e:a.e+s.eng,r:a.r+s.real}},{e:0,r:0});const cau=D('cautions').filter(o=>ids.has(o.chantierId)&&o.statut==='active').reduce((a,o)=>a+nz(o.montant),0);
+ const k=(l,v,cls='',go='')=>`<div class="kpi ${cls}" ${go?`data-go="${go}" style="cursor:pointer"`:''}><small>${l}</small><b class="num">${v}</b></div>`;
+ return `<div class="kpis">${k(tt(['Salariés actifs','الأجراء النشطون']),emp.length,'','personnel')}${k(tt(['Présents aujourd’hui','الحاضرون اليوم']),pres,'g','personnel')}${k(tt(['Absents (pointage)','الغائبون']),abs,abs?'r':'','personnel')}${k(tt(['En congé / absence déclarée','في عطلة']),cg,cg?'w':'','conges')}${k(tt(['Non affectés','غير معينين']),nonAff,nonAff?'w':'','affect')}
+ ${k(tt(['Sous-traitance engagée','المناولة الملتزم بها']),madK(st.e)+' MAD','','contratsST')}${k(tt(['Cautions actives','الضمانات السارية']),madK(cau)+' MAD','','cautions')}</div>
+ <section class="card" style="margin-bottom:16px"><h2>${tt(['Chiffre d’affaires facturé HT et encaissements (12 mois)','رقم المعاملات والمداخيل'])}</h2><div class="legend"><span><i style="background:var(--accent)"></i>${tt(['Facturé HT','المفوتر'])}</span><span><i style="background:var(--ok)"></i>${tt(['Encaissé','المحصل'])}</span></div>
+ <div class="xb-bars">${ms.map((m,i)=>`<div class="m" title="${mLab(m)} : ${fmt(ca[i])} / ${fmt(en[i])}"><div class="pair"><i style="height:${ca[i]/mx*100}%;background:var(--accent)"></i><i style="height:${en[i]/mx*100}%;background:var(--ok)"></i></div><small>${mLab(m)}</small></div>`).join('')}</div></section>`}
+
+/* ---------- fiche chantier : sous-traitance, cautions, matériel, personnel ---------- */
+function ficheExtra(){const c=S.chantiers.find(x=>x.id===S.sel);if(!c)return '';const cts=D('contratsST').filter(o=>o.chantierId===c.id),cau=D('cautions').filter(o=>o.chantierId===c.id),eqs=D('equipements').filter(o=>o.chantierId===c.id),emps=S.employes.filter(e=>e.chantierId===c.id&&(e.statut||'actif')==='actif');
+ const li=(m,o,l,r)=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0;cursor:pointer" data-mopen="${m}:${esc(o.id)}"><span>${l}</span><b class="num">${r}</b></div>`;
+ const box=(h,go,body,n)=>`<section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${h} <small style="color:var(--soft);font-weight:400">${n}</small></h2><button class="btn" data-go="${go}" style="min-height:34px;padding:4px 10px">${tt(['Tout voir','عرض الكل'])}</button></div>${body||`<p class="sub">${t('nothing')}</p>`}</section>`;
+ return `<div class="grid2" style="margin-top:16px">${box(tt(['Personnel affecté','الأجراء المعينون']),'affect',emps.slice(0,12).map(e=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0;cursor:pointer" data-emp="${esc(e.id)}"><span>${esc(e.nom||'')}</span><small style="color:var(--soft)">${esc(eqOf(e))}</small></div>`).join(''),emps.length)}
+ ${box(tt(['Sous-traitance','المناولة']),'contratsST',cts.map(o=>{const x=stCalc(o);return li('contratsST',o,esc(stName(o.sousTraitantId))+' · '+esc(o.objet||''),fmt(x.realise)+' / '+fmt(x.ht))}).join(''),cts.length)}
+ ${box(tt(['Cautions bancaires','الضمانات البنكية']),'cautions',cau.map(o=>li('cautions',o,esc(lab(TY_CAU,o.type))+' · '+esc(o.banque||'')+' · '+esc(lab(ST_CAU,o.statut)),fmt(o.montant))).join(''),cau.length)}
+ ${box(tt(['Matériel affecté','العتاد المعين']),'equipements',eqs.map(o=>li('equipements',o,esc(o.code)+' · '+esc(o.designation),fmt(eqCost(o.id)))).join(''),eqs.length)}</div>`}
+
+/* ---------- fiche salarié : affectations et absences ---------- */
+function empExtra(){const e=S.empEdit;if(!e||!e.id)return '';const as=affsOf(e.id).reverse(),cg=D('conges').filter(c=>c.empId===e.id).sort((a,b)=>String(b.du).localeCompare(String(a.du)));
+ return `<div class="grid2" style="margin-top:16px"><section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${tt(['Historique des affectations','سجل التعيينات'])}</h2>${MOD.affectations.perm()?`<button class="btn" data-xnewaff="${esc(e.id)}">${ic('arrow-left-right')}${tt(['Nouvelle affectation','تعيين جديد'])}</button>`:''}</div>
+ ${as.map(a=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0;cursor:pointer" data-mopen="affectations:${esc(a.id)}"><span>${fd(a.date)} · ${esc(chName(a.deChantierId)||'—')} → <b>${esc(chName(a.chantierId)||tt(['non affecté','غير معين']))}</b></span><small style="color:var(--soft)">${esc(a.motif||'')}${a.applique===false?' · '+tt(['planifiée','مبرمجة']):''}</small></div>`).join('')||`<p class="sub">${t('nothing')}</p>`}</section>
+ <section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${tt(['Congés et absences','العطل والغيابات'])}</h2>${MOD.conges.perm()?`<button class="btn" data-xnewcg="${esc(e.id)}">${ic('plus')}${tt(['Déclarer','تصريح'])}</button>`:''}</div>
+ ${cg.map(c=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0;cursor:pointer" data-mopen="conges:${esc(c.id)}"><span>${fd(c.du)} → ${fd(c.au)} · ${esc(lab(TY_CG,c.type))}</span><small>${cgDays(c)} ${tt(['j','ي'])} · ${esc(lab(ST_CG,c.statut))}</small></div>`).join('')||`<p class="sub">${t('nothing')}</p>`}</section></div>`}
+
+/* ---------- alertes supplémentaires ---------- */
+function moreAlerts(){const out=[],td=todayIso(),vc=new Set(visibleC().map(c=>c.id)),ok=o=>!o.chantierId||vc.has(o.chantierId);
+ for(const x of affConflicts()){const e=x.e||empOf(x.a&&x.a.empId);out.push({k:x.k,go:x.a?'affectations:'+x.a.id:'__v:affect',cls:'t-late',lvl:tt(['Conflit d’affectation','تعارض التعيين']),txt:(e.nom||'')+' · '+x.txt})}
+ for(const o of D('contratsST').filter(ok)){if(o.statut==='encours'&&o.fin&&o.fin<td)out.push({k:'stf:'+o.id+':'+o.fin,id:o.chantierId,go:'contratsST:'+o.id,cls:'t-late',lvl:tt(['Échéance contractuelle dépassée','تجاوز الأجل التعاقدي']),txt:(o.num||'')+' · '+stName(o.sousTraitantId)+' · '+fd(o.fin)});
+  else if(o.statut==='encours'&&o.fin&&inDays(o.fin)<=15)out.push({k:'stp:'+o.id+':'+o.fin,id:o.chantierId,go:'contratsST:'+o.id,cls:'t-susp',lvl:tt(['Échéance contractuelle proche','أجل تعاقدي قريب']),txt:(o.num||'')+' · '+stName(o.sousTraitantId)+' · '+fd(o.fin)})}
+ for(const s of D('soustraitants'))for(const [k,l] of [['assuranceFin',['Assurance sous-traitant expirée','انتهاء تأمين المناول']],['attestFin',['Attestations sous-traitant expirées','انتهاء شواهد المناول']]])
+  if(s[k]&&inDays(s[k])<=15&&D('contratsST').some(c=>c.sousTraitantId===s.id&&c.statut==='encours'))out.push({k:'sa:'+s.id+k+s[k],go:'soustraitants:'+s.id,cls:s[k]<td?'t-late':'t-susp',lvl:tt(l),txt:s.nom+' · '+fd(s[k])});
+ for(const o of D('cautions').filter(ok))if(['active','demandee'].includes(o.statut)&&o.echeance&&inDays(o.echeance)<=30)out.push({k:'cau:'+o.id+':'+o.echeance,id:o.chantierId,go:'cautions:'+o.id,cls:o.echeance<td?'t-late':'t-susp',lvl:tt(o.echeance<td?['Caution échue','ضمان منته']:['Caution à échéance','ضمان قارب الانتهاء']),txt:(o.num||'')+' · '+(o.banque||'')+' · '+fmt(o.montant)+' MAD · '+fd(o.echeance)});
+ for(const e of D('equipements').filter(e=>ok(e)&&e.etat!=='reforme'))for(const [k,l] of [['assuranceFin',['Assurance','التأمين']],['controleFin',['Contrôle technique','الفحص التقني']]])
+  if(e[k]&&inDays(e[k])<=30)out.push({k:'eq'+k+':'+e.id+':'+e[k],go:'equipements:'+e.id,cls:e[k]<td?'t-late':'t-susp',lvl:tt(l)+' · '+(e[k]<td?tt(['échue','منتهية']):tt(['à renouveler','للتجديد'])),txt:e.code+' · '+(e.immatriculation||e.designation)+' · '+fd(e[k])});
+ const last={};for(const f of D('fraisEq'))if(f.prochaine&&['entretien','assurance','controle','vignette'].includes(f.type)){const kk=f.equipementId+'|'+f.type;if(!last[kk]||String(f.date)>String(last[kk].date))last[kk]=f}
+ for(const f of Object.values(last)){const e=D('equipements').find(x=>x.id===f.equipementId);if(!e||e.etat==='reforme'||!ok(e))continue;if(inDays(f.prochaine)<=15)out.push({k:'fe:'+f.id+':'+f.prochaine,go:'fraisEq:'+f.id,cls:f.prochaine<td?'t-late':'t-susp',lvl:tt(['Échéance matériel','أجل العتاد'])+' · '+lab(TY_FE,f.type),txt:e.code+' · '+fd(f.prochaine)})}
+ const cgT=D('conges').filter(c=>c.statut==='demande');if(cgT.length)out.push({k:'cgd:'+cgT.map(c=>c.id).join(','),go:'__v:conges',cls:'t-susp',lvl:tt(['Congés à valider','عطل للمصادقة']),txt:cgT.length+' '+tt(['demande(s)','طلب'])});
+ if(S.attMap){const ab=S.employes.filter(e=>(e.statut||'actif')==='actif'&&attOf(e)==='absent'&&!cgOn(e.id,td));if(ab.length)out.push({k:'abs:'+td+':'+ab.length,go:'__v:personnel',cls:'t-susp',lvl:tt(['Absences non justifiées aujourd’hui','غيابات اليوم']),txt:ab.slice(0,5).map(e=>e.nom).join(', ')+(ab.length>5?' …':'')})}
+ for(const h of S.imports.filter(h=>h.statut!=='annulée'&&(nz(h.nErr)>0||nz(h.nDup)>0)&&String(h.at||'')>=addDays(td,-30)))out.push({k:'imp:'+h.id,go:'__v:import',cls:'t-susp',lvl:tt(['Import Excel à vérifier','استيراد للتحقق']),txt:(h.fichier||'')+' · '+nz(h.nErr)+' '+tt(['écart(s)','فرق'])+' · '+nz(h.nDup)+' '+tt(['doublon(s)','تكرار'])});
+ if(window.SAMGO_LOCAL&&S.role==='admin'){let lb='';try{lb=localStorage.getItem('btp.lastBackup')||''}catch(e){}if(S.chantiers.length&&(!lb||daysBetween(lb.slice(0,10),td)>7))out.push({k:'bk:'+td,go:'__v:backup',cls:'t-susp',lvl:tt(['Sauvegarde conseillée','نسخ احتياطي']),txt:lb?tt(['Dernière sauvegarde le ','آخر نسخة '])+fd(lb.slice(0,10)):tt(['Aucune sauvegarde dans un fichier','لا توجد نسخة'])})}
+ return out}
+
+/* ---------- favoris ---------- */
+const favs=()=>{try{return JSON.parse(localStorage.getItem('btp.fav')||'[]')}catch(e){return []}};
+function favStar(k){if(k==='menu')return '';const on=favs().includes(k);return `<span class="fav${on?' on':''}" data-fav="${k}" role="button" title="${on?tt(['Retirer des favoris','إزالة من المفضلة']):tt(['Ajouter aux favoris','إضافة إلى المفضلة'])}">${on?'★':'☆'}</span>`}
+function favNav(onK){const f=favs().filter(canSee);if(!f.length)return '';const icon=k=>{for(const g of NAV2)for(const [x,i] of g[1])if(x===k)return i;return 'star'};
+ return `<div class="ng">${ic('star')}${t('favoris')}</div>`+f.map(k=>`<a tabindex="0" class="${onK(k)?'on':''}" data-go="${k}">${ic(icon(k))}<span>${t(k)}</span>${favStar(k)}</a>`).join('')}
+
+/* ---------- recherche globale ---------- */
+function gsearchX(q){const out=[];const n=normN(q);if(n.length<2)return out;
+ for(const e of S.employes)if(out.length<5&&normN([e.nom,e.matricule,e.cin,e.tel].join(' ')).includes(n))out.push(`<a data-emp="${esc(e.id)}">${ic('user-round')} <b>${esc(e.nom||'')}</b> · ${esc(e.matricule||'')} <small style="color:var(--soft)">${tt(['Salarié','أجير'])}</small></a>`);
+ for(const m of Object.keys(MOD)){if(out.length>=14)break;if(!canSee(m))continue;let rows=[];try{rows=rowsOf(m)}catch(e){continue}
+  for(const o of rows){if(out.length>=14)break;const txt=[o.num,o.nom,o.designation,o.titre,o.code,o.objet,o.client,o.banque,o.reference,o.immatriculation,o.numFacture,o.description].filter(Boolean).join(' ');if(txt&&normN(txt).includes(n))out.push(`<a data-mopen="${m}:${esc(o.id)}"><b>${esc(o.num||o.code||o.nom||o.titre||o.designation||'')}</b> · ${esc(String(o.nom||o.designation||o.titre||o.objet||o.description||'').slice(0,60))} <small style="color:var(--soft)">${esc(tt(MOD[m].title))}</small></a>`)}}
+ return out}
+
+/* ---------- comptes locaux (mode hors ligne) ---------- */
+const XC={ed:null};
+function comptes(){return S.d.comptes||[]}
+function vComptes(){if(!window.SAMGO_LOCAL)return vUsers();const admin=S.role==='admin'||S.me.isOwner;const cs=comptes().sort((a,b)=>String(a.nom).localeCompare(String(b.nom)));
+ const sec=(S.cfg&&S.cfg.lockMin)||30;const e=XC.ed;
+ const form=e?`<form id="xcf" class="card" style="margin-bottom:16px"><h2>${e.id?tt(['Modifier le compte','تعديل الحساب']):tt(['Nouveau compte','حساب جديد'])}</h2><div class="form">
+  <label><span class="req">${tt(['Nom affiché','الاسم'])}</span><input type="text" name="nom" value="${esc(e.nom||'')}" required></label>
+  <label>${t('role')}<select name="role">${ROLES.map(r=>opt(r,t('r_'+r),e.role||(cs.length?'cons':'admin'))).join('')}</select></label>
+  <label>${e.id?tt(['Nouveau code (laisser vide pour garder l’actuel)','رمز جديد']):`<span class="req">${tt(['Code d’accès (4 à 12 chiffres ou lettres)','رمز الولوج'])}</span>`}<input type="password" name="pin" autocomplete="new-password" minlength="4" maxlength="12"></label>
+  <label>${tt(['Confirmer le code','تأكيد الرمز'])}<input type="password" name="pin2" autocomplete="new-password" maxlength="12"></label>
+  <label class="chk" style="grid-column:1/-1"><input type="checkbox" name="actif" ${e.actif!==false?'checked':''}> ${tt(['Compte actif','حساب نشط'])}</label>
+  <div style="grid-column:1/-1"><span style="font-size:13px;color:var(--soft)">${t('access')} (${tt(['aucune case = tous les chantiers','لا شيء = جميع الأوراش'])})</span><div class="chk">${S.chantiers.map(c=>`<label><input type="checkbox" name="ch" value="${esc(c.id)}" ${(e.chantiers||[]).includes(c.id)?'checked':''}> ${esc(c.code)}</label>`).join('')||'—'}</div></div></div>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn" id="xccancel">${t('cancel')}</button><button class="btn pri" type="submit">${ic('save')}${t('save')}</button></div></form>`:'';
+ return `<h1>${t('comptes')}</h1><p class="sub">${tt(['Chaque personne qui utilise cet appareil a son compte, son rôle et ses chantiers.','لكل مستعمل حسابه ودوره وأوراشه.'])}</p>
+ ${!cs.length?`<div class="note">${ic('lock')} ${tt(['Aucun compte pour l’instant : l’application s’ouvre sans code. Créez d’abord votre compte administrateur ; un code sera ensuite demandé à chaque ouverture.','لا يوجد حساب بعد. أنشئ حساب المدير أولا.'])}</div>`:''}
+ ${admin&&!e?`<div class="row" style="margin-bottom:14px"><button class="btn pri" id="xcnew">${ic('user-plus')}${tt(['Nouveau compte','حساب جديد'])}</button>${cs.length?`<button class="btn" id="xlock2">${ic('log-out')}${tt(['Se déconnecter','تسجيل الخروج'])}</button>`:''}</div>`:''}${form}
+ <section class="card" style="overflow-x:auto;margin-bottom:16px"><table class="stackt"><thead><tr><th>${tt(['Nom','الاسم'])}</th><th>${t('role')}</th><th>${t('access')}</th><th>${t('statut')}</th><th>${tt(['Dernière connexion','آخر دخول'])}</th><th></th></tr></thead><tbody>
+ ${cs.map(c=>`<tr style="cursor:default"><td><b>${esc(c.nom)}</b>${c.id===S.me.id?` <span class="tag t-prep">${tt(['vous','أنت'])}</span>`:''}</td><td>${t('r_'+(c.role||'cons'))}</td><td>${['admin','dir'].includes(c.role)||!(c.chantiers||[]).length?t('allc'):(c.chantiers||[]).map(x=>esc((S.chantiers.find(z=>z.id===x)||{}).code||'')).join(', ')}</td><td>${c.actif!==false?`<span class="tag t-cours">${tt(['Actif','نشط'])}</span>`:`<span class="tag t-term">${tt(['Inactif','غير نشط'])}</span>`}</td><td class="num">${c.lastLogin?esc(fdt(c.lastLogin)):'—'}</td>
+ <td>${admin?`<button class="btn" data-xced="${esc(c.id)}" style="min-height:34px;padding:4px 10px">${ic('pencil')}</button> <button class="btn dan" data-xcdel="${esc(c.id)}" style="min-height:34px;padding:4px 10px">${ic('trash-2')}</button>`:''}</td></tr>`).join('')||`<tr><td colspan="6">${t('none')}</td></tr>`}</tbody></table></section>
+ ${admin?`<form id="xsec" class="card"><h2>${tt(['Sécurité de la session','أمان الجلسة'])}</h2><div class="form"><label>${tt(['Verrouillage automatique après inactivité (minutes)','القفل التلقائي (دقائق)'])}<input type="number" name="lockMin" min="2" max="480" value="${esc(sec)}"></label></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn pri" type="submit">${ic('save')}${t('save')}</button></div>
+ <p class="sub" style="margin-top:10px">${tt(['Le code protège l’accès à l’application sur cet appareil. Les données restent enregistrées dans le navigateur : faites des sauvegardes régulières (menu Sauvegarde). Gardez le code administrateur en lieu sûr : sans lui, seule une restauration de sauvegarde permet de reprendre la main.','الرمز يحمي الولوج إلى التطبيق على هذا الجهاز.'])}</p></form>`:''}`}
+async function saveCompte(form){const fd_=new FormData(form);const e=XC.ed||{};const nom=String(fd_.get('nom')||'').trim(),role=String(fd_.get('role')||'cons'),pin=String(fd_.get('pin')||''),pin2=String(fd_.get('pin2')||''),actif=!!fd_.get('actif'),chs=fd_.getAll('ch').map(String);
+ if(!nom)return toast(t('reqf'),1);const cs=comptes();if(!cs.length&&role!=='admin')return toast(tt(['Le premier compte doit être administrateur.','الحساب الأول يجب أن يكون مديرا.']),1);
+ if(!e.id&&pin.length<4)return toast(tt(['Code trop court (4 caractères minimum).','الرمز قصير جدا.']),1);if(pin&&pin!==pin2)return toast(tt(['Les deux codes sont différents.','الرمزان مختلفان.']),1);
+ const admins=cs.filter(c=>c.role==='admin'&&c.actif!==false&&c.id!==e.id);if(e.id&&!admins.length&&(role!=='admin'||!actif))return toast(tt(['Il doit rester au moins un administrateur actif.','يجب أن يبقى مدير نشط واحد على الأقل.']),1);
+ if(cs.some(c=>c.id!==e.id&&normN(c.nom)===normN(nom)))return toast(tt(['Ce nom existe déjà.','هذا الاسم موجود.']),1);
+ const o={nom,role,actif,chantiers:chs,updatedAt:new Date().toISOString()};if(pin){o.salt=Math.random().toString(36).slice(2,12);o.pin=await window.SAMGO_LOCAL.hash(o.salt+pin)}
+ try{const id=e.id||('u'+Date.now().toString(36));if(e.id){await db.doc('comptes/'+id).set({...comptes().find(c=>c.id===id),...o})}else{await db.doc('comptes/'+id).set({...o,createdAt:o.updatedAt})}
+  await db.doc('membres/'+id).set({role,chantiers:chs,actif});await logAct(e.id?'role':'create',tt(['Compte ','حساب '])+nom+' · '+t('r_'+role));XC.ed=null;toast(t('saved'));
+  if(!cs.length){toast(tt(['Compte créé. Au prochain démarrage, le code sera demandé.','تم إنشاء الحساب.']));}render()}catch(er){toast(t('err')+(er.message||er.code),1)}}
+
+/* ---------- sauvegarde et restauration ---------- */
+const BK={snaps:null,busy:false};
+function backupCard(){if(!window.SAMGO_LOCAL)return '';const admin=S.role==='admin'||S.me.isOwner;let lb='';try{lb=localStorage.getItem('btp.lastBackup')||''}catch(e){}
+ if(BK.snaps===null||Date.now()-(BK.t||0)>8000){BK.snaps=BK.snaps||[];BK.t=Date.now();window.SAMGO_LOCAL.snapshots().then(s=>{BK.snaps=s;if(['settings','backup'].includes(S.view))render()}).catch(()=>{})}
+ return `<section class="card" style="margin-bottom:16px"><h2>${ic('save')} ${tt(['Sauvegarde et restauration','النسخ الاحتياطي والاسترجاع'])}</h2>
+ <p class="sub" style="margin:0 0 12px">${tt(['Les données sont enregistrées dans ce navigateur, sur cet appareil. Une sauvegarde dans un fichier protège contre la perte du téléphone ou l’effacement du navigateur, et permet de passer les données d’un appareil à un autre.','البيانات محفوظة في هذا المتصفح.'])}</p>
+ <p>${tt(['Dernière sauvegarde dans un fichier : ','آخر نسخة: '])}<b>${lb?esc(fdt(lb)):tt(['jamais','أبدا'])}</b></p>
+ ${admin?`<div class="row"><button class="btn pri" id="xbksave" ${BK.busy?'disabled':''}>${ic('download')}${tt(['Sauvegarder maintenant (.json)','حفظ الآن'])}</button><label class="btn">${ic('upload')}${tt(['Restaurer depuis un fichier','استرجاع من ملف'])}<input type="file" id="xbkfile" accept=".json,application/json" hidden></label></div>`:`<div class="note">${t('ro')}</div>`}
+ <h3 style="margin:18px 0 6px;font-size:15px">${tt(['Copies automatiques (une par jour, 14 dernières)','النسخ التلقائية'])}</h3>
+ <p class="sub" style="margin:0 0 8px">${tt(['Faites à l’ouverture de l’application, dans l’appareil. Elles contiennent toutes les données saisies mais pas les fichiers joints (photos, PDF).','تتم عند فتح التطبيق.'])}</p>
+ ${BK.snaps.length?`<table class="stackt"><tbody>${BK.snaps.map(s=>`<tr style="cursor:default"><td class="num">${esc(fdt(s.at))}</td><td class="num">${s.n} ${tt(['éléments','عنصر'])}</td><td style="text-align:end">${admin?`<button class="btn" data-xsndl="${esc(s.key)}" style="min-height:34px;padding:4px 10px">${ic('download')}</button> <button class="btn" data-xsnres="${esc(s.key)}" style="min-height:34px;padding:4px 10px">${ic('undo-2')}${tt(['Restaurer','استرجاع'])}</button>`:''}</td></tr>`).join('')}</tbody></table>`:`<p class="sub">${t('none')}</p>`}</section>`}
+async function doBackup(){BK.busy=true;render();try{const obj=await window.SAMGO_LOCAL.backup();const nm='SAMGO-BTP-sauvegarde-'+todayIso()+'.json';await saveFile(nm,new Blob([JSON.stringify(obj)],{type:'application/json'}));
+ try{localStorage.setItem('btp.lastBackup',new Date().toISOString())}catch(e){}await logAct('config',tt(['Sauvegarde ','نسخ '])+nm);toast(t('saved'))}catch(er){toast((er.message||er)+'',1)}BK.busy=false;render()}
+async function doRestoreFile(file){try{const obj=JSON.parse(await file.text());if(!obj||obj.app!=='samgo-btp')throw new Error(tt(['Ce fichier n’est pas une sauvegarde SAMGO BTP.','هذا الملف ليس نسخة احتياطية.']));
+ if(!(await confirmBox(tt(['Remplacer toutes les données de cet appareil par la sauvegarde du ','استبدال كل البيانات بالنسخة بتاريخ '])+fdt(obj.at)+' ?')))return;
+ await window.SAMGO_LOCAL.snapNow('avant-restauration');await window.SAMGO_LOCAL.restore(obj);toast(tt(['Données restaurées.','تم الاسترجاع.']));setTimeout(()=>location.reload(),800)}catch(er){toast((er.message||er)+'',1)}}
+function vBackup(){return `<h1>${t('backup')}</h1><p class="sub">${tt(['Procédure de sauvegarde et de restauration','مسطرة النسخ والاسترجاع'])}</p>${backupCard()}
+ <section class="card"><h2>${tt(['Procédure conseillée','المسطرة الموصى بها'])}</h2><ol><li>${tt(['Chaque semaine (et avant toute mise à jour de l’application), touchez « Sauvegarder maintenant ». Le fichier .json arrive dans Téléchargements.','كل أسبوع، احفظ نسخة.'])}</li>
+ <li>${tt(['Copiez ce fichier hors de l’appareil : clé USB, Google Drive, e-mail à vous-même.','انسخ الملف خارج الجهاز.'])}</li>
+ <li>${tt(['Pour passer à un autre appareil : ouvrez l’application sur le nouvel appareil, menu Sauvegarde, « Restaurer depuis un fichier ».','للانتقال إلى جهاز آخر: استرجاع من ملف.'])}</li>
+ <li>${tt(['En cas d’erreur de saisie importante, une copie automatique du jour ou des jours précédents peut être restaurée. Une copie « avant-restauration » est toujours créée avant de remplacer les données.','يمكن استرجاع نسخة تلقائية.'])}</li></ol></section>`}
+
+/* ---------- aide / documentation utilisateur ---------- */
+function vAide(){const L_=(a,b)=>`<li><b>${a}</b> — ${b}</li>`;return `<div class="xb-help"><h1>${t('aide')}</h1><p class="sub">${tt(['Guide de prise en main de SAMGO BTP Manager','دليل الاستعمال'])}</p>
+ <section class="card"><h2>${tt(['Démarrer','البداية'])}</h2><ol><li>${tt(['Paramètres : nom de l’entreprise, logo, ICE (ils apparaissent sur les PDF).','الإعدادات: اسم المقاولة والشعار.'])}</li><li>${tt(['Comptes et accès : créez votre compte administrateur, puis un compte par utilisateur avec son rôle et ses chantiers.','أنشئ الحسابات.'])}</li><li>${tt(['Chantiers : créez chaque chantier (code unique, client, maître d’ouvrage, budget, dates).','أنشئ الأوراش.'])}</li><li>${tt(['Personnel : créez les salariés ou importez directement le fichier Excel de votre pointeuse (Import Excel).','أضف الأجراء أو استورد ملف الحضور.'])}</li><li>${tt(['Sauvegarde : faites une première sauvegarde dans un fichier.','احفظ نسخة أولى.'])}</li></ol></section>
+ <section class="card"><h2>${tt(['Les modules','الوحدات'])}</h2><ul>
+ ${L_(tt(['Pilotage','القيادة']),tt(['tableau de bord, chantiers (statuts : préparation, en cours, suspendu, terminé, archivé ; le retard est calculé automatiquement), planning des tâches, lots.','لوحة القيادة والأوراش والتخطيط.']))}
+ ${L_(tt(['Main-d’œuvre','اليد العاملة']),tt(['fiches salariés, Paie Chantier (pointage jour par jour), import Excel du pointage avec contrôle des doublons et des nouveaux salariés, annulation d’un import, congés et absences, planning des équipes par glisser-déposer avec historique des affectations et détection des conflits.','الأجراء والحضور والأجور.']))}
+ ${L_(tt(['Achats et stock','المشتريات والمخزون']),tt(['matériaux, entrées / sorties / transferts / inventaires (chaque mouvement porte un chantier et un utilisateur), fournisseurs, bons de commande avec comparatif d’offres.','المواد والحركات.']))}
+ ${L_(tt(['Sous-traitance','المناولة']),tt(['fiches sous-traitants (assurance, attestations), contrats par chantier et par lot, situations, paiements et retenue de garantie. Les montants entrent dans le coût du chantier.','المناولون والعقود.']))}
+ ${L_(tt(['Finances','المالية']),tt(['dépenses (validation), budget initial / révisé / engagé / réalisé, facturation (devis, factures, situations, décomptes, avoirs), avenants, cautions bancaires, trésorerie mensuelle. Les dépenses de chaque chantier restent séparées ; le consolidé additionne les chantiers.','المصاريف والميزانية والفوترة.']))}
+ ${L_(tt(['Technique','التقنية']),tt(['parc matériel (immatriculation, assurance, contrôle technique), frais de carburant et d’entretien, réserves qualité, rapports journaliers, bibliothèque documentaire avec versions et droits d’accès.','العتاد والجودة والتقارير.']))}
+ ${L_(tt(['Analyse','التحليل']),tt(['analyse multi-chantiers et centre d’exports : chaque liste s’exporte en Excel, CSV ou PDF (logo, entreprise, chantier, période, date et numéros de page).','التحليل والتصدير.']))}</ul></section>
+ <section class="card"><h2>${tt(['Formules de calcul','صيغ الحساب'])}</h2><ul><li>${tt(['Marge = chiffre d’affaires facturé HT − coût HT (dépenses validées + main-d’œuvre + sous-traitance).','الهامش = المفوتر − الكلفة.'])}</li><li>${tt(['Écart budgétaire = budget révisé − coût prévisionnel final (réalisé + engagé non encore facturé).','الفرق = الميزانية − الكلفة المتوقعة.'])}</li><li>${tt(['Reste à encaisser = factures clients nettes − règlements reçus.','الباقي = الفواتير − المحصل.'])}</li><li>${tt(['Sous-traitance : dû = situations × (1 + TVA) − retenue de garantie ; reste = dû − paiements.','المناولة: المستحق = الوضعيات − الضمان.'])}</li></ul></section>
+ <section class="card"><h2>${tt(['Raccourcis','اختصارات'])}</h2><ul><li>${tt(['Étoile ☆ à droite d’un menu : l’ajoute aux favoris, en haut du menu.','النجمة: إضافة إلى المفضلة.'])}</li><li>${tt(['Barre de recherche : chantiers, salariés, factures, commandes, contrats, matériel…','البحث الشامل.'])}</li><li>${tt(['Cloche : alertes (budget dépassé, retard, stock bas, factures impayées, échéances, conflits d’affectation, absences, import à vérifier).','الجرس: التنبيهات.'])}</li></ul></section>
+ <section class="card"><h2>${tt(['Sauvegarde','النسخ الاحتياطي'])}</h2><p>${tt(['Voir le menu Sauvegarde : sauvegarde dans un fichier, restauration, copies automatiques quotidiennes.','انظر قائمة النسخ الاحتياطي.'])}</p><button class="btn" data-go="backup">${ic('save')}${t('backup')}</button></section></div>`}
+
+/* ---------- rapports supplémentaires (centre d'exports) ---------- */
+const XEXP={};
+EXL.push(['soustraitants',null],['contratsST',null],['cautions',null],['fraisEq',null],['conges',null],['affectations',null],
+ ['__treso',['Trésorerie (mouvements détaillés)','الخزينة']],['__heures',['Heures et jours travaillés (paies importées)','ساعات وأيام العمل']],['__affect',['Affectations par salarié','التعيينات']],['__materiel',['Rapport du matériel (coûts et échéances)','تقرير العتاد']]);
+const xlabel=()=>[EXS.ch&&chName(EXS.ch),EXS.du&&fd(EXS.du),EXS.au&&fd(EXS.au)].filter(Boolean).join(' → ');
+const xrun=o=>doExport(null,EXS.fmt,[],null,xlabel(),o);
+XEXP.__treso=()=>xrun(tresoTable(EXS.ch,EXS.du,EXS.au));
+XEXP.__heures=()=>{const by={};for(const p of S.paies.filter(p=>p.statut!=='annulée'&&(!EXS.ch||p.chantierId===EXS.ch)&&(!EXS.du||String(p.au||'')>=EXS.du)&&(!EXS.au||String(p.du||'')<=EXS.au)))for(const l of p.lignes||[]){const k=(l.empId||l.matricule||l.nom)+'|'+p.chantierId;const x=by[k]=by[k]||{mat:l.matricule||'',nom:l.nom||'',eq:l.categorie||eqOf(empOf(l.empId)),ch:chName(p.chantierId),j:0,h:0,r:0,net:0};x.j+=nz(l.jours);x.h+=nz(l.hsup);x.r+=nz(l.retards);x.net+=nz(l.net)}
+ const R=Object.values(by).sort((a,b)=>a.ch.localeCompare(b.ch)||a.eq.localeCompare(b.eq)||a.nom.localeCompare(b.nom)).map(x=>[x.mat,x.nom,x.eq,x.ch,r2(x.j),r2(x.h),r2(x.r),r2(x.net)]);
+ return xrun({H:[tt(['Matricule','الرقم']),tt(['Nom','الاسم']),tt(['Équipe','الفريق']),tt(['Chantier','الورش']),tt(['Jours travaillés','أيام العمل']),tt(['Heures supplémentaires','الساعات الإضافية']),tt(['Retards','التأخرات']),tt(['Net payé','الصافي'])],R,title:tt(['Heures et jours travaillés','ساعات العمل'])})};
+XEXP.__affect=()=>{const du=EXS.du||'0000',au=EXS.au||'9999';const R=[];for(const e of S.employes){for(const a of affsOf(e.id).filter(a=>a.date>=du&&a.date<=au&&(!EXS.ch||a.chantierId===EXS.ch||a.deChantierId===EXS.ch)))R.push([e.matricule||'',e.nom||'',eqOf(e),fd(a.date),chName(a.deChantierId)||'—',chName(a.chantierId)||tt(['non affecté','غير معين']),a.motif||'',a.par||''])}
+ for(const e of S.employes.filter(e=>(e.statut||'actif')==='actif'&&(!EXS.ch||e.chantierId===EXS.ch)))if(!affsOf(e.id).length)R.push([e.matricule||'',e.nom||'',eqOf(e),'',' ',chName(e.chantierId)||tt(['non affecté','غير معين']),tt(['affectation actuelle','التعيين الحالي']),'']);
+ return xrun({H:[tt(['Matricule','الرقم']),tt(['Nom','الاسم']),tt(['Équipe','الفريق']),tt(['Date','التاريخ']),tt(['De','من']),tt(['Vers','إلى']),tt(['Motif','السبب']),tt(['Par','من طرف'])],R,title:tt(['Affectations','التعيينات'])})};
+XEXP.__materiel=()=>{const R=D('equipements').filter(e=>!EXS.ch||e.chantierId===EXS.ch).map(e=>{const fs=D('fraisEq').filter(f=>f.equipementId===e.id&&(!EXS.du||f.date>=EXS.du)&&(!EXS.au||f.date<=EXS.au));
+ return [e.code,e.designation,lab(TY_EQ,e.type),e.immatriculation||'',chName(e.chantierId)||'',lab(ET_EQ,e.etat),nz(e.cout),r2(fs.filter(f=>f.type==='carburant').reduce((a,f)=>a+nz(f.quantite),0)),r2(fs.filter(f=>f.type==='carburant').reduce((a,f)=>a+nz(f.montant),0)),eqCost(e.id,EXS.du,EXS.au),fd(e.prochaineMaint),fd(e.assuranceFin),fd(e.controleFin)]});
+ return xrun({H:[t('code'),tt(['Désignation','التسمية']),tt(['Type','النوع']),tt(['Immatriculation','التسجيل']),tt(['Chantier','الورش']),tt(['État','الحالة']),tt(['Coût d’acquisition','كلفة الاقتناء']),tt(['Carburant (L)','الوقود']),tt(['Carburant (MAD)','الوقود درهم']),tt(['Coût d’exploitation','كلفة الاستغلال']),tt(['Prochaine maintenance','الصيانة']),tt(['Fin d’assurance','التأمين']),tt(['Contrôle technique','الفحص'])],R,title:tt(['Rapport du matériel','تقرير العتاد'])})};
+
+/* ---------- navigation ---------- */
+NAV2.find(g=>g[0]==='g_mo')[1].push(['affect','calendar-days'],['conges','calendar-clock']);
+NAV2.splice(NAV2.findIndex(g=>g[0]==='g_fin'),0,['g_st',[['soustraitants','handshake'],['contratsST','file-plus']]]);
+NAV2.find(g=>g[0]==='g_fin')[1].push(['tresorerie','trending-up'],['cautions','landmark']);
+(()=>{const g=NAV2.find(g=>g[0]==='g_tech')[1];g.splice(g.findIndex(x=>x[0]==='equipements')+1,0,['fraisEq','fuel'])})();
+NAV2.find(g=>g[0]==='g_app')[1].push(['aide','life-buoy']);
+(()=>{const g=NAV2.find(g=>g[0]==='g_adm')[1];if(window.SAMGO_LOCAL){const u=g.find(x=>x[0]==='users');if(u){u[0]='comptes';u[1]='key-round'}g.push(['backup','save'])}})();
+/* ---------- droits de consultation par module ---------- */
+const SEEP={factures:['fin'],avenants:['fin'],cautions:['fin'],tresorerie:['fin'],reporting:['fin','cond'],depenses:['fin','cond'],budget:['fin','cond'],contratsST:['fin','cond'],soustraitants:['fin','cond'],
+ comptes:['*'],users:['*'],backup:['*']};
+function canSee(k){if(S.me.isOwner||['admin','dir','cons'].includes(S.role))return true;const r=SEEP[k];if(!r)return true;return r.includes(S.role)}
+function denied(){return `<h1>${tt(['Accès réservé','ولوج محدود'])}</h1><div class="note">${ic('lock')} ${tt(['Votre rôle ne donne pas accès à ce module. Demandez à l’administrateur de modifier vos droits (menu Comptes et accès).','دورك لا يسمح بالولوج إلى هذه الوحدة.'])}</div><button class="btn" data-go="dash">${ic('arrow-left')}${t('dash')}</button>`}
+const XV={affect:vAffect,tresorerie:vTreso,comptes:vComptes,backup:vBackup,aide:vAide};
+if(window.SAMGO_LOCAL)XV.users=vComptes;
+
+/* ---------- événements des nouveaux écrans ---------- */
+root.addEventListener('click',async e=>{
+ const fv=e.target.closest('[data-fav]');if(fv){e.preventDefault();e.stopPropagation();const k=fv.dataset.fav;let f=favs();f=f.includes(k)?f.filter(x=>x!==k):[...f,k];try{localStorage.setItem('btp.fav',JSON.stringify(f))}catch(er){}render();return}
+ const vv=e.target.closest('[data-mopen^="__v:"]');if(vv){e.preventDefault();e.stopPropagation();go(vv.dataset.mopen.slice(4));return}
+},true);
+root.addEventListener('click',async e=>{
+ const tg=e.target;
+ if(tg.closest('#xlock')||tg.closest('#xlock2')){window.SAMGO_LOCAL&&window.SAMGO_LOCAL.logout();return}
+ if(tg.closest('#xafexp')){const days=afDays();const emps=S.employes.filter(x=>(x.statut||'actif')==='actif'&&(!AF.eq||eqOf(x)===AF.eq));
+  return doExport(null,'xlsx',[],null,fd(days[0])+' → '+fd(days[days.length-1]),{H:[tt(['Matricule','الرقم']),tt(['Nom','الاسم']),tt(['Équipe','الفريق']),...days.map(fd)],R:emps.map(x=>[x.matricule||'',x.nom||'',eqOf(x),...days.map(d=>{const c=cgOn(x.id,d);return c?lab(TY_CG,c.type):((S.chantiers.find(z=>z.id===chOn(x,d))||{}).code||'')})]),title:t('affect')})}
+ const tx=tg.closest('[data-xtrx]');if(tx){const ms=monthsBack(TR.n);EXS.fmt=tx.dataset.xtrx;EXS.ch=TR.ch;EXS.du=ms[0]+'-01';EXS.au='';return XEXP.__treso()}
+ if(tg.closest('#xcnew')){XC.ed={actif:true,chantiers:[]};render();return}
+ if(tg.closest('#xccancel')){XC.ed=null;render();return}
+ const ced=tg.closest('[data-xced]');if(ced){XC.ed={...comptes().find(c=>c.id===ced.dataset.xced)};render();return}
+ const cdl=tg.closest('[data-xcdel]');if(cdl){const c=comptes().find(x=>x.id===cdl.dataset.xcdel);if(!c)return;if(c.id===S.me.id)return toast(tt(['Vous ne pouvez pas supprimer votre propre compte.','لا يمكنك حذف حسابك.']),1);
+  if(c.role==='admin'&&!comptes().some(x=>x.id!==c.id&&x.role==='admin'&&x.actif!==false))return toast(tt(['Il doit rester au moins un administrateur actif.','يجب أن يبقى مدير.']),1);
+  if(!(await confirmBox(tt(['Supprimer le compte ','حذف الحساب '])+c.nom+' ?')))return;await db.doc('comptes/'+c.id).delete();await db.doc('membres/'+c.id).delete();await logAct('delete',tt(['Compte ','حساب '])+c.nom);toast(t('deleted'));return}
+ if(tg.closest('#xbksave')){return doBackup()}
+ const sd=tg.closest('[data-xsndl]');if(sd){const s=await window.SAMGO_LOCAL.getSnap(sd.dataset.xsndl);if(s)await saveFile('SAMGO-BTP-copie-auto-'+sd.dataset.xsndl+'.json',new Blob([JSON.stringify({app:'samgo-btp',version:1,at:s.at,docs:s.docs,blobs:{}})],{type:'application/json'}));return}
+ const sr=tg.closest('[data-xsnres]');if(sr){if(!(await confirmBox(tt(['Remplacer les données actuelles par cette copie automatique ? (les fichiers joints sont conservés)','استبدال البيانات بهذه النسخة؟']))))return;
+  try{await window.SAMGO_LOCAL.restoreSnap(sr.dataset.xsnres);toast(tt(['Données restaurées.','تم الاسترجاع.']));setTimeout(()=>location.reload(),800)}catch(er){toast((er.message||er)+'',1)}return}
+ const nf=tg.closest('[data-xnewfe]');if(nf){S.mod='fraisEq';S.ed=blankOf('fraisEq',{equipementId:nf.dataset.xnewfe});S.view='mf';render();window.scrollTo(0,0);return}
+ const na=tg.closest('[data-xnewaff]');if(na){const em=empOf(na.dataset.xnewaff);S.mod='affectations';S.ed=blankOf('affectations',{empId:em.id,deChantierId:em.chantierId||''});S.view='mf';render();window.scrollTo(0,0);return}
+ const nc=tg.closest('[data-xnewcg]');if(nc){S.mod='conges';S.ed=blankOf('conges',{empId:nc.dataset.xnewcg});S.view='mf';render();window.scrollTo(0,0);return}
+});
+root.addEventListener('change',async e=>{const el=e.target;
+ if(el.id==='xafm'){AF.mode=el.value;render();return}if(el.id==='xafr'){AF.range=el.value;render();return}if(el.id==='xafc'){AF.ch=el.value;render();return}if(el.id==='xafd'){AF.ref=el.value||todayIso();render();return}
+ if(el.id==='xafe'){AF.eq=el.value;render();return}if(el.id==='xafg'){AF.grp=el.checked?1:0;render();return}
+ if(el.id==='xtrc'){TR.ch=el.value;render();return}if(el.id==='xtrn'){TR.n=+el.value;render();return}
+ if(el.dataset&&el.dataset.xmv){const v=el.value;if(v==='__')return;await moveEmp(el.dataset.xmv,v);return}
+ if(el.id==='xbkfile'&&el.files&&el.files[0]){await doRestoreFile(el.files[0]);el.value='';return}});
+root.addEventListener('input',e=>{if(e.target.id==='xafq'){AF.q=e.target.value;clearTimeout(AF.t);AF.t=setTimeout(()=>{render();const x=document.getElementById('xafq');if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length)}},250)}});
+root.addEventListener('submit',async e=>{if(e.target.id==='xcf'){e.preventDefault();await saveCompte(e.target);return}
+ if(e.target.id==='xsec'){e.preventDefault();const v=Math.max(2,Math.min(480,Number(new FormData(e.target).get('lockMin'))||30));try{await db.doc('config/entreprise').set({...S.cfg,lockMin:v});await logAct('config','lockMin '+v);toast(t('saved'))}catch(er){toast(t('err')+(er.message||er.code),1)}}});
+/* glisser-déposer (souris et tablette avec stylet) */
+let _drag=null;
+root.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('[data-xdrag]');if(!c)return;_drag=c.dataset.xdrag;c.classList.add('dragging');try{e.dataTransfer.setData('text/plain',_drag);e.dataTransfer.effectAllowed='move'}catch(er){}});
+root.addEventListener('dragend',e=>{const c=e.target.closest&&e.target.closest('[data-xdrag]');if(c)c.classList.remove('dragging');document.querySelectorAll('.xb-col.over').forEach(x=>x.classList.remove('over'))});
+root.addEventListener('dragover',e=>{const c=e.target.closest&&e.target.closest('[data-xdrop]');if(!c||!_drag)return;e.preventDefault();document.querySelectorAll('.xb-col.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over')});
+root.addEventListener('drop',async e=>{const c=e.target.closest&&e.target.closest('[data-xdrop]');if(!c||!_drag)return;e.preventDefault();const id=_drag;_drag=null;c.classList.remove('over');await moveEmp(id,c.dataset.xdrop)});
+/* tâches de fond : affectations planifiées */
+setInterval(()=>{try{applyDueAff()}catch(er){}},5000);
+function lockBtn(){return window.SAMGO_LOCAL&&comptes().length?`<button class="ib" id="xlock" title="${tt(['Verrouiller / changer d’utilisateur','قفل / تغيير المستعمل'])}" aria-label="${tt(['Verrouiller','قفل'])}">${ic('lock')}</button>`:''}
+if(window.SAMGO_LOCAL)COLS2.push('comptes');
 
 /* ---------- boot ---------- */
 try{const th=localStorage.getItem('btp.theme');if(th)document.documentElement.dataset.theme=th;let sk=localStorage.getItem('btp.skin');if(!sk)sk='gc';if(sk&&sk!=='none')document.documentElement.dataset.skin=sk}catch(e){}

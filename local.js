@@ -37,8 +37,42 @@ const db={doc:docRef,collection:coll};
 
 /* utilisateur local (propriétaire) */
 const uname=()=>{try{return localStorage.getItem('btp.uname')||'Karim'}catch(e){return 'Karim'}};
-const user={me:async()=>({id:'local',name:uname(),avatarUrl:'',isOwner:true,canEdit:true}),can:async()=>true,
-  profiles:async ids=>Object.fromEntries([].concat(ids||[]).map(i=>[i,{id:i,name:i==='local'?uname():i,avatarUrl:''}])),search:async()=>[],id:async()=>'local'};
+/* comptes locaux : si au moins un compte actif existe, un code est demandé à l'ouverture */
+async function hash(txt){try{if(crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('samgo|'+txt));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}}catch(e){}
+  let h1=0x811c9dc5,h2=0x1b873593;for(const c of 'samgo|'+txt){h1=Math.imul(h1^c.charCodeAt(0),16777619);h2=Math.imul(h2^c.charCodeAt(0),2246822519)}return 'f'+(h1>>>0).toString(16)+(h2>>>0).toString(16)}
+const accounts=()=>[...store.entries()].filter(([k])=>/^comptes\/[^/]+$/.test(k)).map(([k,v])=>({id:k.slice(8),...v})).filter(a=>a.actif!==false&&a.pin);
+const lockMin=()=>Math.max(2,Number((store.get('config/entreprise')||{}).lockMin)||30);
+let cur=null;
+const meOf=a=>a?{id:a.id,name:a.nom||a.id,avatarUrl:'',isOwner:a.role==='admin',canEdit:a.role!=='cons',role:a.role}:{id:'local',name:uname(),avatarUrl:'',isOwner:true,canEdit:true,role:'admin'};
+const sess={get(){try{return JSON.parse(sessionStorage.getItem('btp.sess')||'null')}catch(e){return null}},set(v){try{sessionStorage.setItem('btp.sess',JSON.stringify(v))}catch(e){}},clear(){try{sessionStorage.removeItem('btp.sess')}catch(e){}}};
+function loginScreen(accs){return new Promise(ok=>{const w=document.createElement('div');w.id='samgo-login';
+  w.style.cssText='position:fixed;inset:0;z-index:99999;background:#0a1226;color:#E6ECF7;display:grid;place-items:center;font:15px/1.5 "IBM Plex Sans",Arial,sans-serif;padding:20px';
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  w.innerHTML=`<form style="width:min(380px,100%);background:#14213D;border:1px solid #2A3B5E;border-radius:16px;padding:26px;box-shadow:0 20px 60px #0008">
+   <div style="display:flex;gap:12px;align-items:center;margin-bottom:18px"><img src="icons/icon-192.png" alt="" width="44" height="44" style="border-radius:10px"><div><b style="font-size:18px">SAMGO BTP Manager</b><br><small style="color:#9FB2D3">Accès protégé · الولوج محمي</small></div></div>
+   <label style="display:block;margin-bottom:12px;font-size:13px;color:#9FB2D3">Utilisateur<select id="lgu" style="display:block;width:100%;margin-top:4px;padding:11px;border-radius:9px;border:1px solid #2A3B5E;background:#0E1730;color:#fff;font-size:16px">${accs.map(a=>`<option value="${esc(a.id)}">${esc(a.nom)}</option>`).join('')}</select></label>
+   <label style="display:block;margin-bottom:8px;font-size:13px;color:#9FB2D3">Code d’accès<input id="lgp" type="password" autocomplete="current-password" style="display:block;width:100%;margin-top:4px;padding:11px;border-radius:9px;border:1px solid #2A3B5E;background:#0E1730;color:#fff;font-size:16px"></label>
+   <p id="lge" style="color:#F07468;min-height:22px;margin:4px 0 10px;font-size:14px"></p>
+   <button style="width:100%;padding:12px;border:0;border-radius:9px;background:#F0A04B;color:#14213D;font-weight:700;font-size:16px;cursor:pointer">Ouvrir · دخول</button></form>`;
+  const mount=()=>{document.body.appendChild(w);const last=localStorage.getItem('btp.lastUser');if(last&&accs.some(a=>a.id===last))w.querySelector('#lgu').value=last;w.querySelector('#lgp').focus()};
+  document.body?mount():addEventListener('DOMContentLoaded',mount);
+  let fails=0,until=0;
+  w.querySelector('form').onsubmit=async e=>{e.preventDefault();const er=w.querySelector('#lge');if(Date.now()<until){er.textContent='Trop d’essais : patientez '+Math.ceil((until-Date.now())/1000)+' s.';return}
+   const a=accs.find(x=>x.id===w.querySelector('#lgu').value);const p=w.querySelector('#lgp').value;
+   if(a&&await hash(a.salt+p)===a.pin){try{localStorage.setItem('btp.lastUser',a.id)}catch(x){}w.remove();ok(a)}
+   else{fails++;if(fails>=5){until=Date.now()+30000;fails=0}er.textContent='Code incorrect.';w.querySelector('#lgp').value='';w.querySelector('#lgp').focus()}}})}
+async function signIn(){await ready;const accs=accounts();if(!accs.length){cur=null;return meOf(null)}
+  const s=sess.get();let a=s&&accs.find(x=>x.id===s.id);if(!(a&&Date.now()-s.last<lockMin()*60000)){a=await loginScreen(accs);
+   const at=new Date().toISOString();try{await put('comptes/'+a.id,{...store.get('comptes/'+a.id),lastLogin:at});await put('journal/'+rid(),{a:'login',ref:'Connexion · '+(a.nom||''),uid:a.id,at})}catch(e){}}
+  cur=a;sess.set({id:a.id,last:Date.now()});watch();return meOf(a)}
+let watching=false;
+function watch(){if(watching)return;watching=true;let t=0;const touch=()=>{const n=Date.now();if(n-t<15000)return;t=n;const s=sess.get();if(s)sess.set({...s,last:n})};
+  ['pointerdown','keydown','wheel','touchstart'].forEach(ev=>addEventListener(ev,touch,{passive:true,capture:true}));
+  setInterval(()=>{const s=sess.get();if(cur&&(!s||Date.now()-s.last>lockMin()*60000)){sess.clear();location.reload()}},20000)}
+function logout(){sess.clear();location.reload()}
+let meP=null;
+const user={me:()=>meP||(meP=signIn()),can:async()=>{await (meP||(meP=signIn()));return !cur||cur.role!=='cons'},
+  profiles:async ids=>{await ready;return Object.fromEntries([].concat(ids||[]).map(i=>[i,{id:i,name:i==='local'?uname():((store.get('comptes/'+i)||{}).nom||i),avatarUrl:''}]))},search:async()=>[],id:async()=>(cur&&cur.id)||'local'};
 
 /* fichiers joints : stockés dans l'appareil, servis par le service worker sous _blob/<id> */
 const assets={upload:async f=>{await ready;const id=rid();const rec={blob:f,type:f.type||'application/octet-stream',name:f.name||id,size:f.size};await tx('blobs','readwrite',s=>s.put(rec,id));return {id,contentType:rec.type,sizeBytes:rec.size,name:rec.name}},
@@ -59,7 +93,21 @@ async function restore(obj){await ready;if(!obj||obj.app!=='samgo-btp'||!obj.doc
   notify()}
 async function count(){await ready;return store.size}
 
-window.SAMGO_LOCAL={backup,restore,count,ready};
+/* copies automatiques quotidiennes (données sans les fichiers joints), 14 dernières conservées */
+function snapDB(){return new Promise((ok,ko)=>{const r=indexedDB.open('samgo-btp-snap',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('snaps'))r.result.createObjectStore('snaps')};r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)})}
+function sx(mode,fn){return snapDB().then(d=>new Promise((ok,ko)=>{const t=d.transaction('snaps',mode);const res=fn(t.objectStore('snaps'));t.oncomplete=()=>ok(res&&res.result!==undefined?res.result:undefined);t.onerror=()=>ko(t.error)}))}
+async function snapNow(key){await ready;if(!store.size)return;const at=new Date().toISOString();const k=key?key+'-'+at.slice(0,19).replace(/[:T]/g,'-'):at.slice(0,10);
+  await sx('readwrite',s=>s.put({at,n:store.size,docs:Object.fromEntries(store)},k));
+  const keys=(await sx('readonly',s=>s.getAllKeys()))||[];const days=keys.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort();const other=keys.filter(x=>!/^\d{4}-\d{2}-\d{2}$/.test(x)).sort();
+  for(const x of days.slice(0,Math.max(0,days.length-14)))await sx('readwrite',s=>s.delete(x));for(const x of other.slice(0,Math.max(0,other.length-3)))await sx('readwrite',s=>s.delete(x))}
+async function snapshots(){const keys=(await sx('readonly',s=>s.getAllKeys()))||[];const out=[];for(const k of keys){const v=await sx('readonly',s=>s.get(k));if(v)out.push({key:k,at:v.at,n:v.n})}return out.sort((a,b)=>String(b.at).localeCompare(String(a.at)))}
+const getSnap=k=>sx('readonly',s=>s.get(k));
+async function restoreSnap(k){const v=await getSnap(k);if(!v||!v.docs)throw new Error('Copie introuvable');await snapNow('avant-restauration');
+  await tx('docs','readwrite',s=>s.clear());store.clear();await tx('docs','readwrite',s=>{for(const [kk,vv] of Object.entries(v.docs)){s.put(vv,kk);store.set(kk,vv)}});notify()}
+const autoSnap=async()=>{try{const d=new Date().toISOString().slice(0,10);const got=await getSnap(d);if(!got)await snapNow()}catch(e){}};
+ready.then(()=>{setTimeout(autoSnap,4000);setInterval(autoSnap,10*60000)});
+
+window.SAMGO_LOCAL={backup,restore,count,ready,hash,logout,snapshots,getSnap,restoreSnap,snapNow};
 window.claude={use:async n=>({db,user,assets,downloads})[n]??null};
 
 /* service worker : fonctionnement sans Internet */
