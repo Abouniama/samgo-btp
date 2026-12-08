@@ -56,8 +56,36 @@ table.stk .stk-ic{width:54px;text-align:center}table.stk tr.stk-cat td{backgroun
 .pers-act.g{background:linear-gradient(145deg,#1f9d5a,#0e5a34)}.pers-act.v{background:linear-gradient(145deg,#4a58b8,#2a3270)}.pers-act.b{background:linear-gradient(145deg,#2f7fd0,#1b4a85)}.pers-act.o{background:linear-gradient(145deg,#e8892f,#a2500f)}
 .pers-fp{display:flex;align-items:center;gap:16px;margin:12px 0}
 </style>
+<style id="splash-css">
+#splash{position:fixed;inset:0;z-index:100001;display:grid;place-items:center;background:#000;overflow:hidden;cursor:pointer;
+ animation:spOut .6s ease-in 2.9s forwards}
+#splash .glow{position:absolute;width:120vmax;height:120vmax;border-radius:50%;background:radial-gradient(circle,rgba(70,130,200,.30) 0,rgba(30,60,110,.12) 28%,transparent 55%);
+ opacity:0;animation:spGlow 2.2s ease-out .2s forwards}
+#splash .box{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px}
+#splash .logo{position:relative;width:min(62vw,340px);aspect-ratio:640/478;opacity:0;transform:scale(.9);filter:blur(14px) brightness(1.15) drop-shadow(0 0 24px rgba(110,170,240,.35));
+ animation:spIn 1.3s cubic-bezier(.2,.7,.2,1) .25s forwards}
+#splash .logo img{width:100%;height:100%;display:block}
+#splash .shine{position:absolute;inset:0;-webkit-mask:url(icons/samgo-logo.png) center/contain no-repeat;mask:url(icons/samgo-logo.png) center/contain no-repeat;
+ background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.95) 50%,transparent 65%) no-repeat;background-size:250% 100%;background-position:150% 0;
+ animation:spShine 1.1s ease-in-out 1.25s forwards}
+#splash .tag{color:#C9D5EA;font:500 clamp(10px,2.9vw,13px)/1.2 'IBM Plex Sans',Arial,sans-serif;text-transform:uppercase;letter-spacing:.4em;max-width:92vw;text-align:center;opacity:0;white-space:nowrap;
+ animation:spTag 1.1s ease-out 1.6s forwards}
+#splash .bar{width:0;height:2px;background:linear-gradient(90deg,transparent,#F0A04B,transparent);animation:spBar 1.2s ease-out 1.5s forwards}
+@keyframes spIn{to{opacity:1;transform:scale(1);filter:blur(0) brightness(1) drop-shadow(0 0 18px rgba(110,170,240,.25))}}
+@keyframes spGlow{0%{opacity:0;transform:scale(.6)}60%{opacity:1}100%{opacity:.75;transform:scale(1)}}
+@keyframes spShine{to{background-position:-50% 0}}
+@keyframes spTag{from{opacity:0;letter-spacing:.45em}to{opacity:1;letter-spacing:.22em}}
+@keyframes spBar{to{width:min(56vw,300px)}}
+@keyframes spOut{to{opacity:0;transform:scale(1.04);visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#splash,#splash *{animation-duration:.01s!important;animation-delay:0s!important}#splash{animation:spOut .4s ease-in 1.2s forwards!important}}
+</style>
 </head>
 <body>
+<div id="splash" role="img" aria-label="SAMGO · Aménagement Métré et Gros Œuvre"><div class="glow"></div><div class="box"><div class="logo"><img src="icons/samgo-logo.png" alt=""><div class="shine"></div></div><div class="bar"></div><div class="tag">Gestion intégrée des chantiers</div></div></div>
+<script>(function(){var s=document.getElementById('splash');if(!s)return;var seen=false;try{seen=sessionStorage.getItem('btp.splash')==='1';sessionStorage.setItem('btp.splash','1')}catch(e){}
+if(seen){s.remove();return}var done=function(){if(s.parentNode)s.remove()};s.addEventListener('click',function(){s.style.animation='spOut .35s ease-in forwards';setTimeout(done,380)});
+s.addEventListener('animationend',function(e){if(e.target===s)done()});setTimeout(done,4200)})();</script>
+
 <style>
 .app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
 .side{background:var(--nav);color:#E6ECF7;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;padding:18px 12px}

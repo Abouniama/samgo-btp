@@ -1,6 +1,6 @@
 /* SAMGO BTP Manager — service worker (hors ligne) */
-const C='samgo-btp-v4';
-const FILES=['./','index.html','local.js','fonts.css','manifest.json','lib/xlsx.full.min.js','lib/html2canvas.min.js','lib/jspdf.umd.min.js','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png'];
+const C='samgo-btp-v5';
+const FILES=['./','index.html','local.js','fonts.css','manifest.json','lib/xlsx.full.min.js','lib/html2canvas.min.js','lib/jspdf.umd.min.js','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png','icons/samgo-logo.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(async c=>{await c.addAll(FILES);const r=await fetch('fonts.css');const t=await r.text();const fs=[...t.matchAll(/url\((fonts\/[^)]+)\)/g)].map(m=>m[1]);await c.addAll(fs)}).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 function blob(id){return new Promise((ok,ko)=>{const r=indexedDB.open('samgo-btp',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('docs'))d.createObjectStore('docs');if(!d.objectStoreNames.contains('blobs'))d.createObjectStore('blobs')};r.onsuccess=()=>{const g=r.result.transaction('blobs').objectStore('blobs').get(id);g.onsuccess=()=>ok(g.result);g.onerror=()=>ko(g.error)};r.onerror=()=>ko(r.error)})}
