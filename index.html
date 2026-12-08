@@ -351,7 +351,7 @@ function shell(inner){
  const co=S.cfg.nom||'BTP MANAGER';
  const logo=S.cfg.logoId?`<img src="/_blob/${esc(S.cfg.logoId)}" alt="" width="40" height="40" style="border-radius:9px;object-fit:contain;background:#fff">`:LOGO;
  return `<div class="app${S.drawer?' open':''}${S.collapsed?' coll':''}"><div class="scrim" id="scrim"></div><aside class="side" aria-label="Menu"><div class="brand"><div style="flex:1"><div class="logobox">${S.cfg.logoId?`<img src="/_blob/${esc(S.cfg.logoId)}" alt="${esc(co)}" style="width:170px;height:auto;display:block">`:(document.documentElement.dataset.skin==='gc'?GCLOGO:LOGOIMG(170))}</div><small style="display:block;margin-top:6px">${t('app')}</small></div><button class="ib xclose" id="mnux" aria-label="${isAr()?'إغلاق':'Fermer le menu'}">${ic('x')}</button></div><nav class="nav">${nav}</nav>
- <div class="me" data-go="profile"><img src="${esc(S.me.avatarUrl)}" alt=""><div><b>${esc(dispName(S.me.id,S.me.name)||'—')}</b><small>${t('r_'+S.role)}</small></div></div></aside>
+ <div class="me" data-go="profile">${meAv(S.me.avatarUrl,dispName(S.me.id,S.me.name),34)}<div><b>${esc(dispName(S.me.id,S.me.name)||'—')}</b><small>${t('r_'+S.role)}</small></div></div></aside>
  <div><header class="top"><button class="ib" id="mnu" aria-label="${isAr()?'القائمة':'Menu'}" aria-expanded="${S.drawer?'true':'false'}">${ic(S.collapsed?'panel-left-open':'panel-left')}</button><div class="search">${ic('search')}<input id="gq" type="text" placeholder="${t('search')}" value="${esc(S.q)}" autocomplete="off" aria-label="${t('search')}"><div id="gres"></div></div>
  <button class="ib lngb" id="lng" title="${t('lang')}" aria-label="${t('lang')}">${ic('languages')}<b style="font-size:12px">${L==='ar'?'FR':'ع'}</b></button>
  <button class="ib" id="skn" aria-label="${isAr()?'تغيير المظهر':'Changer de thème'}" title="${{terra:'Terracotta',gc:'Gestion Chantier'}[document.documentElement.dataset.skin]||'Bleu nuit'}">${ic('palette')}</button>
@@ -470,7 +470,7 @@ function vForm(){
 function vUsers(){
  const ids=Object.keys(S.membres);if(S.me.id&&!ids.includes(S.me.id))ids.unshift(S.me.id);
  const rows=ids.map(id=>{const m=S.membres[id]||{};const p=S.profiles[id]||{};const self=id===S.me.id;const r=self&&S.me.isOwner?'admin':(m.role||'cons');const acc=Array.isArray(m.chantiers)?m.chantiers:[];
-  return `<tr><td><img src="${esc(p.avatarUrl||'')}" alt=""><span data-uid="${esc(id)}">${esc(dispName(id,p.name||pname(id)))}</span>${self?` <span class="tag t-prep">${L==='ar'?'أنت':'vous'}</span>`:''}</td>
+  return `<tr><td>${meAv(p.avatarUrl,dispName(id,p.name||pname(id)),28)}<span data-uid="${esc(id)}">${esc(dispName(id,p.name||pname(id)))}</span>${self?` <span class="tag t-prep">${L==='ar'?'أنت':'vous'}</span>`:''}</td>
   <td>${can.users()&&!(self&&S.me.isOwner)?`<select data-role="${esc(id)}" aria-label="${t('role')}">${ROLES.map(x=>opt(x,t('r_'+x),r)).join('')}</select>`:t('r_'+r)}</td>
   <td>${['admin','dir'].includes(r)?t('allc'):can.users()?`<div class="chk">${S.chantiers.map(c=>`<label><input type="checkbox" data-acc="${esc(id)}" value="${esc(c.id)}" ${acc.includes(c.id)?'checked':''}> ${esc(c.code)}</label>`).join('')||'—'}</div><small style="color:var(--soft)">${acc.length?'':t('allc')}</small>`:(acc.length?acc.map(x=>esc((S.chantiers.find(c=>c.id===x)||{}).code||'')).join(', '):t('allc'))}</td>
   <td>${can.users()&&!self?`<label class="chk"><input type="checkbox" data-act="${esc(id)}" ${m.actif!==false?'checked':''}> ${L==='ar'?'نشط':'Actif'}</label>`:''}</td></tr>`}).join('');
@@ -497,7 +497,7 @@ function vSettings(){
  ${can.settings()?`<section class="card"><h2>${t('demodata')}</h2><p class="sub">${L==='ar'?'أوراش تجريبية معلمة بـ «تجريبي»، منفصلة عن بياناتك الحقيقية.':'Chantiers fictifs marqués « Démo », séparés de vos données réelles.'} ${demoN?`(${demoN})`:''}</p><div class="row"><button class="btn" id="ldemo" ${demoN?'disabled':''}>${ic('flask-conical')}${t('loaddemo')}</button><button class="btn dan" id="rdemo" ${demoN?'':'disabled'}>${ic('trash-2')}${t('rmdemo')}</button></div></section>`:''}`;
 }
 
-function vProfile(){return devCard()+`<h1>${t('profile')}</h1><section class="card" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><img src="${esc(S.me.avatarUrl)}" alt="" width="72" height="72" style="border-radius:50%"><div><h2 style="margin:0">${esc(S.me.name||'—')}</h2><p class="sub" style="margin:4px 0">${t('r_'+S.role)}${S.me.isOwner?(L==='ar'?' · مالك التطبيق':' · propriétaire de l’application'):''}</p><p style="margin:0;color:var(--soft);font-size:14px">${L==='ar'?'تسجيل الدخول يتم عبر حسابك على Claude.':'La connexion se fait avec votre compte Claude.'}</p></div></section>
+function vProfile(){return devCard()+`<h1>${t('profile')}</h1><section class="card" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">${meAv(S.me.avatarUrl,dispName(S.me.id,S.me.name),72)}<div><h2 style="margin:0">${esc(S.me.name||'—')}</h2><p class="sub" style="margin:4px 0">${t('r_'+S.role)}${S.me.isOwner?(L==='ar'?' · مالك التطبيق':' · propriétaire de l’application'):''}</p><p style="margin:0;color:var(--soft);font-size:14px">${L==='ar'?'تسجيل الدخول يتم عبر حسابك على Claude.':'La connexion se fait avec votre compte Claude.'}</p></div></section>
  <div class="row" style="margin-top:16px"><button class="btn" id="plang">${ic('languages')}${L==='ar'?'Français':'العربية'}</button><button class="btn" id="pthm">${ic('contrast')}${t('theme')}</button></div><div class="row" style="margin-top:12px"><button class="btn" data-go="import">${ic('file-up')}${t('import')}</button><button class="btn" data-go="users">${ic('shield-check')}${t('users')}</button><button class="btn" data-go="settings">${ic('settings')}${t('settings')}</button></div>`}
 
 const isAr=()=>L==='ar';
@@ -1959,6 +1959,9 @@ setInterval(()=>{try{applyDueAff()}catch(er){}},5000);
 function lockBtn(){return window.SAMGO_LOCAL&&comptes().length?`<button class="ib" id="xlock" title="${tt(['Verrouiller / changer d’utilisateur','قفل / تغيير المستعمل'])}" aria-label="${tt(['Verrouiller','قفل'])}">${ic('lock')}</button>`:''}
 if(window.SAMGO_LOCAL)COLS2.push('comptes');
 
+function meAv(url,name,z){if(url)return `<img src="${esc(url)}" alt="" width="${z}" height="${z}" style="width:${z}px;height:${z}px;border-radius:50%;object-fit:cover;flex:none">`;
+ const w=String(name||'?').replace(/[^\p{L}\p{N} ]+/gu,' ').trim().split(/\s+/).filter(Boolean);const ini=((w[0]||'?')[0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase();
+ return `<span aria-hidden="true" style="width:${z}px;height:${z}px;border-radius:50%;flex:none;display:inline-grid;place-items:center;background:#F0A04B;color:#14213D;font-weight:700;font-size:${Math.round(z*.4)}px;line-height:1">${esc(ini)}</span>`}
 /* ---------- boot ---------- */
 try{const th=localStorage.getItem('btp.theme');if(th)document.documentElement.dataset.theme=th;let sk=localStorage.getItem('btp.skin');if(!sk)sk='gc';if(sk&&sk!=='none')document.documentElement.dataset.skin=sk}catch(e){}
 render();
