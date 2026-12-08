@@ -1,16 +1,15 @@
-SAMGO BTP – version autonome hors ligne
-========================================
-Mise en ligne (une seule fois, depuis le PC) sur GitHub Pages :
-1. github.com (compte Abouniama) > New repository > nom : samgo-btp > Public > Create.
-2. "uploading an existing file" > glisser TOUT le contenu de ce dossier (index.html, local.js, sw.js, manifest.json, fonts.css et les dossiers lib, fonts, icons) > Commit changes.
-3. Settings > Pages > Branch : main / (root) > Save. Attendre 1 à 2 minutes.
-4. Adresse de l'appli : https://abouniama.github.io/samgo-btp/
+SAMGO BTP Manager – version autonome (hors ligne)
+==================================================
+CONTENU DU DOSSIER (tout doit être envoyé sur GitHub, sans rien oublier) :
+  index.html  local.js  sw.js  manifest.json  fonts.css
+  dossiers : lib/  fonts/  icons/
 
-Installation :
-- Android (Chrome) : ouvrir l'adresse > menu ⋮ > Installer l'application (ou Ajouter à l'écran d'accueil).
-- iPhone (Safari) : Partager > Sur l'écran d'accueil.
-- PC (Chrome / Edge) : icône d'installation dans la barre d'adresse, ou menu ⋮ > Installer.
-Ouvrir l'appli une fois avec Internet ; ensuite elle fonctionne sans connexion.
+MISE À JOUR sur github.com (depuis le PC) :
+1. Ouvrir https://github.com/abouniama/samgo-btp
+2. Add file > Upload files
+3. Glisser TOUT le contenu de ce dossier (fichiers + dossiers lib, fonts, icons).
+   Ne jamais envoyer index.html tout seul : il a besoin de local.js et des autres fichiers.
+4. Commit changes. Attendre 1 à 2 minutes (onglet Actions).
+5. Ouvrir https://abouniama.github.io/samgo-btp/ puis recharger 2 fois (Ctrl+Maj+R).
 
-Données : enregistrées sur chaque appareil, séparément.
-Paramètres > Sauvegarder pour créer un fichier .json ; Restaurer pour le charger sur un autre appareil.
+Données : enregistrées sur chaque appareil. Paramètres > Sauvegarder / Restaurer (.json).

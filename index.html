@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BTP Manager</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@400;500;600;700;800&display=swap">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a1226">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="fonts.css">
+<script src="local.js"></script>
 <style>
 /* VOICE: sober, professional ERP for a BTP company; dense but calm.
    IDEA: a site office wall — chantier boards, status tags, progress bars like plan stamps.
@@ -39,7 +43,7 @@ table.stk .stk-ic{width:54px;text-align:center}table.stk tr.stk-cat td{backgroun
 .pers-grid{display:grid;grid-template-columns:270px 1fr;gap:14px;margin-bottom:14px;align-items:start}@media(max-width:900px){.pers-grid{grid-template-columns:1fr}}
 .pers-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}.pers-card h2{margin:0 0 10px;font-size:17px}.pers-card h2 small{color:var(--soft);font-weight:500}
 .pers-team{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:12px;cursor:pointer;border:1px solid transparent}.pers-team span{flex:1;font-weight:600}.pers-team b{font-size:18px}.pers-team:hover{background:var(--chip)}.pers-team.on{background:var(--chip);border-color:var(--accent)}
-.pers-tb{display:grid;place-items:center;border-radius:10px;background:linear-gradient(145deg,#2b3a5c,#18233b);border:1px solid #fff2;flex:none}
+.pers-team .pers-tb,.pers-tb{flex:none!important;}.pers-tb{display:grid;place-items:center;border-radius:10px;background:linear-gradient(145deg,#2b3a5c,#18233b);border:1px solid #fff2;flex:none}
 .pers-t{width:100%;border-collapse:collapse}.pers-t th{font-size:12px;color:var(--soft);text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}.pers-t th.r,.pers-t td.r{text-align:end}.pers-t td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}.pers-t tbody tr{cursor:pointer}.pers-t tbody tr:hover{background:var(--chip)}
 .pers-who{display:flex;align-items:center;gap:10px}.pers-who>div{text-align:start}.pers-who small{display:block;color:var(--soft)}.pers-hero svg.pers-sky{preserveAspectRatio:xMaxYMid slice}
 .pers-av{border-radius:50%;object-fit:cover;flex:none;border:2px solid #f5b83a;box-shadow:0 2px 6px #0004;display:block}
@@ -533,7 +537,7 @@ function mapHeader(row){const m={};row.forEach((h,i)=>{const n=normH(h);if(!n)re
 
 /* ---- file reading: detect real format ---- */
 let XLSXlib=null;
-function loadXLSX(){return XLSXlib?Promise.resolve(XLSXlib):new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>{XLSXlib=window.XLSX;ok(XLSXlib)};s.onerror=()=>ko(new Error('XLSX'));document.head.appendChild(s)})}
+function loadXLSX(){return XLSXlib?Promise.resolve(XLSXlib):new Promise((ok,ko)=>{const s=document.createElement('script');s.src='lib/xlsx.full.min.js';s.onload=()=>{XLSXlib=window.XLSX;ok(XLSXlib)};s.onerror=()=>ko(new Error('XLSX'));document.head.appendChild(s)})}
 async function readGrid(file){
  const buf=new Uint8Array(await file.arrayBuffer());
  const head=Array.from(buf.slice(0,8));let kind,grid=[],meta='';
@@ -1116,7 +1120,7 @@ async function doExport(m,fmt_,rows,cols,label,pre){try{const {H,R,title}=pre||t
   const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,String(title).slice(0,30).replace(/[\\/?*[\]:]/g,' '));data=new Blob([X.write(wb,{bookType:'xlsx',type:'array'})])}
  else{ext='pdf';data=await makePDF(`<h2>${esc(title)}</h2>${label?`<p>${esc(label)}</p>`:''}<table><thead><tr>${H.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${R.map(r=>`<tr>${r.map(v=>`<td class="${typeof v==='number'?'n':''}">${esc(typeof v==='number'?fmt(v):v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`,H.length>6?'l':'p')}
  await saveFile(nm+'.'+ext,data);try{await db.collection('exports').add({at:new Date().toISOString(),uid:S.me.id||'',module:String(title),format:ext,lignes:R.length,fichier:nm+'.'+ext})}catch(e){}toast(t('saved'))}catch(e){if(e&&e.code==='declined')return;toast((e.message||e.code||e)+'',1)}}
-async function makePDF(inner,orient){await lib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','html2canvas');await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','jspdf');
+async function makePDF(inner,orient){await lib('lib/html2canvas.min.js','html2canvas');await lib('lib/jspdf.umd.min.js','jspdf');
  const land=orient==='l',W=land?1120:780;const box=document.createElement('div');box.id='xpdf';box.dir=isAr()?'rtl':'ltr';box.style.cssText=`position:fixed;left:-13000px;top:0;width:${W}px;background:#fff;color:#111;padding:28px;font:12px 'IBM Plex Sans','IBM Plex Sans Arabic',Arial,sans-serif`;
  const logo=S.cfg.logoId?`<img src="/_blob/${esc(S.cfg.logoId)}" style="height:54px">`:`<img src="${SAMGO_LOGO}" style="height:64px">`;
  box.innerHTML=`<style>#xpdf table{border-collapse:collapse;width:100%;margin:8px 0}#xpdf th,#xpdf td{border:1px solid #888;padding:5px 6px;text-align:start;vertical-align:top}#xpdf th{background:#E6ECF5}#xpdf td.n{text-align:end;white-space:nowrap}#xpdf h1,#xpdf h2{margin:6px 0}#xpdf .hd{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #14213D;padding-bottom:8px;margin-bottom:10px}</style>
@@ -1211,7 +1215,7 @@ function vPaieApp(){const cs=visibleC();return `<h1>Paie Chantier</h1><p class="
 
 let desk=null,deskState='';
 async function initDesk(){try{desk=await claude.use('desktop');deskState=desk&&desk.install?await desk.install.state():'';if(S.view==='profile'||S.view==='settings')render()}catch(e){}}
-function devCard(){const isDesk=!!(desk&&desk.fs);return `<section class="card" style="margin-bottom:16px"><h2>${ic('monitor-smartphone')} ${isAr()?'الاستعمال على الحاسوب والهاتف':'Utiliser sur PC et téléphone'}</h2>
+function devCard(){if(window.SAMGO_LOCAL)return '';const isDesk=!!(desk&&desk.fs);return `<section class="card" style="margin-bottom:16px"><h2>${ic('monitor-smartphone')} ${isAr()?'الاستعمال على الحاسوب والهاتف':'Utiliser sur PC et téléphone'}</h2>
  <p class="sub" style="margin:0 0 12px">${isAr()?'نفس البيانات على كل الأجهزة: ما تسجله في الهاتف يظهر فورا في الحاسوب.':'Les mêmes données sur tous vos appareils : ce que vous saisissez sur le téléphone apparaît aussitôt sur le PC, et inversement.'}</p>
  <div class="grid2" style="margin-bottom:0"><div class="kpi"><small>${ic('monitor')} PC (Windows / Mac)</small><p style="margin:6px 0 10px;font-size:14px">${isDesk?(isAr()?'أنت تستعمل نسخة الحاسوب.':'Vous utilisez l’application installée.'):deskState==='installed'?(isAr()?'التطبيق مثبت على هذا الحاسوب.':'L’application est installée sur cet ordinateur.'):deskState==='available'?(isAr()?'ثبت التطبيق بنافذته وأيقونته الخاصة.':'Installez l’application avec sa propre fenêtre et son icône.'):(isAr()?'افتح هذه الصفحة في تطبيق Claude للحاسوب لتثبيتها.':'Ouvrez cette page dans l’application Claude pour ordinateur pour l’installer comme une vraie application.')}</p>
  ${deskState==='available'&&!isDesk?`<button class="btn pri" id="dinst">${ic('download')}${isAr()?'تثبيت على الحاسوب':'Installer sur l’ordinateur'}</button>`:deskState==='installed'&&!isDesk&&desk.install.open?`<button class="btn" id="dopen">${ic('monitor')}${isAr()?'فتح التطبيق':'Ouvrir l’application'}</button>`:''}</div>
@@ -1928,7 +1932,7 @@ async function PC_xlsx(){try{const X=await BTP.loadXLSX();PC_raw=true;const t=ta
   const out=X.write(wb,{bookType:'xlsx',type:'array'});await PC_dl(PC_fname('xlsx'),new Blob([out]))}catch(e){PC_raw=false;PC_alert('Excel : '+(e.message||e))}}
 function PC_lib(src,glob){return window[glob]?Promise.resolve(window[glob]):new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=()=>ok(window[glob]);s.onerror=()=>ko(new Error(src));document.head.appendChild(s)})}
 async function PC_pdf(){let box;try{
-  await PC_lib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','html2canvas');await PC_lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','jspdf');
+  await PC_lib('lib/html2canvas.min.js','html2canvas');await PC_lib('lib/jspdf.umd.min.js','jspdf');
   box=document.createElement('div');box.id='pcpdf';box.dir=S.lang=='ar'?'rtl':'ltr';box.style.cssText='position:fixed;left:-12000px;top:0;width:1120px;background:#fff;color:#000;padding:24px;font:12px system-ui,sans-serif';
   box.innerHTML=`<style>#pcpdf table{border-collapse:collapse;width:100%;font-size:11px;margin-bottom:10px}#pcpdf th,#pcpdf td{border:1px solid #333;padding:4px 5px;text-align:right;white-space:nowrap}#pcpdf th{background:#e4e4e4}#pcpdf td:first-child,#pcpdf th:first-child{text-align:left}#pcpdf[dir=rtl] td,#pcpdf[dir=rtl] th{text-align:left}#pcpdf[dir=rtl] td:first-child,#pcpdf[dir=rtl] th:first-child{text-align:right}#pcpdf tr.g td{background:#eee;font-weight:700;text-align:start}#pcpdf tr.t td{font-weight:700}#pcpdf .ph{display:flex;align-items:center;gap:12px}#pcpdf .ph img{height:60px}#pcpdf h2,#pcpdf h3{margin:4px 0}</style>`+head(1)+tableHTML().html;
   box.querySelectorAll('.lk').forEach(a=>a.replaceWith(document.createTextNode(a.textContent)));tr(box);document.body.appendChild(box);

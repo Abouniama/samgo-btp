@@ -1,5 +1,5 @@
 /* SAMGO BTP Manager — service worker (hors ligne) */
-const C='samgo-btp-v1';
+const C='samgo-btp-v2';
 const FILES=['./','index.html','local.js','fonts.css','manifest.json','lib/xlsx.full.min.js','lib/html2canvas.min.js','lib/jspdf.umd.min.js','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(async c=>{await c.addAll(FILES);const r=await fetch('fonts.css');const t=await r.text();const fs=[...t.matchAll(/url\((fonts\/[^)]+)\)/g)].map(m=>m[1]);await c.addAll(fs)}).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
