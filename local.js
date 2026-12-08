@@ -1,4 +1,4 @@
-/* SAMGO BTP Manager — mode hors ligne : base de données locale (IndexedDB) sur cet appareil */
+/* SAMGO — mode hors ligne : base de données locale (IndexedDB) sur cet appareil */
 (()=>{
 const DBN=window.SAMGO_DB||'samgo-btp',V=1;let idb=null;const store=new Map();const subs=new Set();
 const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
@@ -53,7 +53,7 @@ function loginScreen(accs){return new Promise(ok=>{const w=document.createElemen
   w.style.cssText='position:fixed;inset:0;z-index:99999;background:#0a1226;color:#E6ECF7;display:grid;place-items:center;font:15px/1.5 "IBM Plex Sans",Arial,sans-serif;padding:20px';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   w.innerHTML=`<form style="width:min(380px,100%);background:#14213D;border:1px solid #2A3B5E;border-radius:16px;padding:26px;box-shadow:0 20px 60px #0008">
-   <div style="display:flex;gap:12px;align-items:center;margin-bottom:18px"><img src="icons/icon-192.png" alt="" width="44" height="44" style="border-radius:10px"><div><b style="font-size:18px">SAMGO BTP Manager</b><br><small style="color:#9FB2D3">Accès protégé · الولوج محمي</small></div></div>
+   <div style="display:flex;gap:12px;align-items:center;margin-bottom:18px"><img src="icons/icon-192.png" alt="" width="48" height="48" style="border-radius:11px"><div><b style="font-size:18px">${esc(window.SAMGO_NAME||'SAMGO')}</b><br><small style="color:#9FB2D3">Accès protégé · الولوج محمي</small></div></div>
    <label style="display:block;margin-bottom:12px;font-size:13px;color:#9FB2D3">Utilisateur<select id="lgu" style="display:block;width:100%;margin-top:4px;padding:11px;border-radius:9px;border:1px solid #2A3B5E;background:#0E1730;color:#fff;font-size:16px">${accs.map(a=>`<option value="${esc(a.id)}">${esc(a.nom)}</option>`).join('')}</select></label>
    <label style="display:block;margin-bottom:8px;font-size:13px;color:#9FB2D3">Code d’accès<input id="lgp" type="password" autocomplete="current-password" style="display:block;width:100%;margin-top:4px;padding:11px;border-radius:9px;border:1px solid #2A3B5E;background:#0E1730;color:#fff;font-size:16px"></label>
    <p id="lge" style="color:#F07468;min-height:22px;margin:4px 0 10px;font-size:14px"></p>
