@@ -2119,7 +2119,7 @@ async function applyPaquet(A){try{await window.SAMGO_LOCAL.applyMerge(A.puts,A.d
 /* ---------- écran « Échanges » ---------- */
 const XT={ch:null,an:null,busy:false};
 function vTransfert(){if(!window.SAMGO_LOCAL)return `<h1>${t('transfert')}</h1><div class="note">${tt(['Disponible dans la version installée sur l’appareil.','متاح في النسخة المثبتة.'])}</div>`;
- const cs=CHEF?S.chantiers:visibleC();if(XT.ch!==null)XT.ch=XT.ch.filter(id=>cs.some(c=>c.id===id));if(XT.ch===null||(CHEF&&!XT.ch.length&&!XT.touched))XT.ch=CHEF?cs.map(c=>c.id):(cs[0]?[cs[0].id]:[]);
+ const cs=CHEF?S.chantiers:visibleC();if(XT.ch!==null)XT.ch=XT.ch.filter(id=>cs.some(c=>c.id===id));if(XT.ch===null||(!XT.ch.length&&!XT.touched))XT.ch=CHEF?cs.map(c=>c.id):(cs[0]?[cs[0].id]:[]);
  const hist=D('echanges').sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,25);const A=XT.an;
  const last=hist.find(h=>h.sens==='envoye');
  const prev=A?`<section class="card" style="margin-bottom:16px;border-color:var(--accent)"><h2>${ic('inbox')} ${tt(['Contrôle avant import','المراقبة قبل الاستيراد'])}</h2>
@@ -2343,11 +2343,11 @@ function workerAv(e,z=40){if(e.photoId)return `<img class="ow-av" src="/_blob/${
 
 /* --- présence pour une date quelconque (mêmes règles que Personnel) --- */
 const OW={ch:null,d:'',q:'',st:'',tr:'',mode:'list',sel:new Set(),edZ:null,bulk:false,filt:false,att:{}};
-function attFor(d){if(OW.att[d]&&(OW.att[d].ok||OW.att[d].busy))return OW.att[d];const A=OW.att[d]={busy:true,map:{},has:{}};
+function attFor(d){const prev=OW.att[d];if(prev&&(prev.busy||Date.now()-prev.t<4000))return prev;const A=OW.att[d]={busy:!prev,ok:!!prev,map:prev?prev.map:{},has:prev?prev.has:{},t:Date.now()};const M_={},H_={};
  (async()=>{const tmm=x=>{if(!x)return null;const q=String(x).split(':');return +q[0]*60+ +q[1]};
-  try{for(const c of visibleC()){const pc=await db.doc('pc/'+c.id).get();if(!pc.exists)continue;const P=pc.data()||{};const a=await db.doc('pc/'+c.id+'/att/'+d).get();if(!a.exists)continue;A.has[c.id]=1;const day=(a.data()||{}).d||{};const def=(P.def&&P.def.e)||'07:00';
-   for(const w of P.workers||[]){if(!w.empId)continue;const r=day[w.id];if(!r||r.p===0||r.p===false)continue;const st=tmm(w.e||def),en=tmm(r.e);A.map[w.empId]=(r.m!=='t'&&r.m!=='n'&&en!=null&&st!=null&&en>st)?'late':'present'}}}catch(e){}
-  A.busy=false;A.ok=true;if(S.view==='ouvriers')render()})();return A}
+  try{for(const c of visibleC()){const pc=await db.doc('pc/'+c.id).get();if(!pc.exists)continue;const P=pc.data()||{};const a=await db.doc('pc/'+c.id+'/att/'+d).get();if(!a.exists)continue;H_[c.id]=1;const day=(a.data()||{}).d||{};const def=(P.def&&P.def.e)||'07:00';
+   for(const w of P.workers||[]){if(!w.empId)continue;const r=day[w.id];if(!r||r.p===0||r.p===false)continue;const st=tmm(w.e||def),en=tmm(r.e);M_[w.empId]=(r.m!=='t'&&r.m!=='n'&&en!=null&&st!=null&&en>st)?'late':'present'}}}catch(e){}
+  const ch_=JSON.stringify([M_,H_])!==JSON.stringify([A.map,A.has]);A.map=M_;A.has=H_;A.busy=false;A.ok=true;A.t=Date.now();if(S.view==='ouvriers'&&(ch_||!prev))render()})();return A}
 function owSt(e,d,A){if(cgOn(e.id,d))return 'conge';if(A.map[e.id])return A.map[e.id];if(A.has[chOn(e,d)])return 'absent';return 'nopoint'}
 const OW_ST={present:['ok','✓',['Présent','حاضر']],late:['warn','◔',['En retard','متأخر']],absent:['bad','✕',['Absent','غائب']],conge:['cg','☾',['Congé','عطلة']],nopoint:['mut','—',['Non pointé','غير مسجل']]};
 const owBadge=s=>{const x=OW_ST[s];return `<span class="ow-b ow-${x[0]}">${tt(x[2])} <i>${x[1]}</i></span>`};
