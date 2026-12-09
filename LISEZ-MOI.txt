@@ -89,3 +89,14 @@ NOMS ET ICÔNES (décembre 2026)
     Sur iPhone / iPad : supprimer l'icône puis l'ajouter de nouveau (les données restent).
   - Les adresses ne changent pas : abouniama.github.io/samgo-btp et
     abouniama.github.io/samgo-chantier.
+
+DOSSIER DE SAUVEGARDE ET REMISE À ZÉRO (décembre 2026)
+  - Au premier démarrage, l'application demande où ranger les sauvegardes :
+    • PC / Mac avec Chrome ou Edge : un vrai dossier (conseil : « SAMGO Sauvegardes » dans
+      Documents, ou dans un dossier Google Drive / OneDrive synchronisé). Copie automatique
+      chaque jour dans ce dossier, à l'ouverture de l'application.
+    • Téléphone : dossier Téléchargements, ou « choisir à chaque fois » (Google Drive,
+      Fichiers, WhatsApp…). Les navigateurs de téléphone ne permettent pas de choisir un dossier.
+  - Changer de destination : Administration > Sauvegarde > « Destination des sauvegardes ».
+  - Menu Administration : « Sauvegarder maintenant » et « Réinitialiser tout » (efface toutes
+    les données de cet appareil après confirmation EFFACER ; faire une sauvegarde avant).

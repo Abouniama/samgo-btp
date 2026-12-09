@@ -99,7 +99,7 @@ async function count(){await ready;return store.size}
 
 /* copies automatiques quotidiennes (données sans les fichiers joints), 14 dernières conservées */
 function snapDB(){return new Promise((ok,ko)=>{const r=indexedDB.open(DBN+'-snap',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('snaps'))r.result.createObjectStore('snaps')};r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)})}
-function sx(mode,fn){return snapDB().then(d=>new Promise((ok,ko)=>{const t=d.transaction('snaps',mode);const res=fn(t.objectStore('snaps'));t.oncomplete=()=>ok(res&&res.result!==undefined?res.result:undefined);t.onerror=()=>ko(t.error)}))}
+function sx(mode,fn){return snapDB().then(d=>new Promise((ok,ko)=>{const t=d.transaction('snaps',mode);const res=fn(t.objectStore('snaps'));t.oncomplete=()=>{ok(res&&res.result!==undefined?res.result:undefined);try{d.close()}catch(e){}};t.onerror=()=>{ko(t.error);try{d.close()}catch(e){}}}))}
 async function snapNow(key){await ready;if(!store.size)return;const at=new Date().toISOString();const k=key?key+'-'+at.slice(0,19).replace(/[:T]/g,'-'):at.slice(0,10);
   await sx('readwrite',s=>s.put({at,n:store.size,docs:Object.fromEntries(store)},k));
   const keys=(await sx('readonly',s=>s.getAllKeys()))||[];const days=keys.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort();const other=keys.filter(x=>!/^\d{4}-\d{2}-\d{2}$/.test(x)).sort();
@@ -118,7 +118,15 @@ async function applyMerge(puts,dels,blobs){await ready;
   for(const [k,v] of Object.entries(blobs||{})){const ex=await tx('blobs','readonly',s=>s.get(k));if(ex&&ex.blob)continue;const blob=await (await fetch(v.data)).blob();await tx('blobs','readwrite',s=>s.put({blob,type:v.type,name:v.name,size:blob.size},k))}
   await tx('docs','readwrite',s=>{for(const [k,v] of Object.entries(puts||{})){s.put(v,k);store.set(k,v)}for(const k of dels||[]){s.delete(k);store.delete(k)}});notify()}
 
-window.SAMGO_LOCAL={backup,restore,count,ready,hash,logout,snapshots,getSnap,restoreSnap,snapNow,allDocs,getBlobs,applyMerge,db:DBN,mode:window.SAMGO_MODE||'complet'};
+/* réinitialisation complète : données, fichiers joints, copies automatiques, session */
+async function resetAll(){await ready;
+  await tx('docs','readwrite',s=>s.clear());await tx('blobs','readwrite',s=>s.clear());store.clear();
+  if(typeof mem!=='undefined'){try{mem.docs.clear();mem.blobs.clear()}catch(e){}}
+  try{await new Promise(r=>{const q=indexedDB.deleteDatabase(DBN+'-snap');q.onsuccess=q.onerror=q.onblocked=()=>r();setTimeout(r,3000)})}catch(e){}
+  try{['btp.fav','btp.lastBackup','btp.lastUser','btp.seen','btp.coll','pc.prefs'].forEach(k=>localStorage.removeItem(k))}catch(e){}
+  try{sessionStorage.removeItem('btp.sess');sessionStorage.removeItem('btp.splash')}catch(e){}
+  notify()}
+window.SAMGO_LOCAL={resetAll,backup,restore,count,ready,hash,logout,snapshots,getSnap,restoreSnap,snapNow,allDocs,getBlobs,applyMerge,db:DBN,mode:window.SAMGO_MODE||'complet'};
 window.claude={use:async n=>({db,user,assets,downloads})[n]??null};
 
 /* service worker : fonctionnement sans Internet */
