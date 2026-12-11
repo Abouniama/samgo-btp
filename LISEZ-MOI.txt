@@ -100,3 +100,49 @@ DOSSIER DE SAUVEGARDE ET REMISE À ZÉRO (décembre 2026)
   - Changer de destination : Administration > Sauvegarde > « Destination des sauvegardes ».
   - Menu Administration : « Sauvegarder maintenant » et « Réinitialiser tout » (efface toutes
     les données de cet appareil après confirmation EFFACER ; faire une sauvegarde avant).
+
+BIBLIOTHÈQUE D'OUVRAGES ET MODÈLES DE DEVIS (décembre 2026)
+  - Finances > Bibliothèque d'ouvrages : chaque ouvrage calcule son déboursé sec
+    (fournitures + temps de pose × taux horaire + matériel) et son prix de vente
+    (frais généraux % + bénéfice %, ou prix imposé).
+  - Bouton « Charger la bibliothèque de départ » : 52 ouvrages courants au Maroc et 8 modèles
+    de devis (villa R+1, riad, patio zellige, salon plâtre et cèdre, salle de bain, électricité,
+    menuiserie et ferronnerie, peinture). Prix indicatifs en MAD, à adapter à vos tarifs.
+    Rien n'est chargé tant que vous ne cliquez pas : l'application reste vide.
+  - Dans un devis : « Ajouter depuis la bibliothèque », « Appliquer un modèle de devis », et
+    bouton « Enregistrer comme ouvrage » sur une ligne tapée à la main.
+  - Modèle de devis > « Créer un devis avec ce modèle ».
+
+DU DEVIS À LA FACTURE EN UN CLIC (décembre 2026)
+  - Sur un devis : boutons « Acompte » (pourcentage), « Situation » (avancement cumulé par
+    poste, la situation précédente est déduite) et « Facture de solde » (décompte définitif).
+  - Les acomptes sont repris au prorata de l'avancement global dans les situations.
+  - Les documents s'ouvrent en brouillon, reliés au devis. Le devis affiche un « Suivi de
+    facturation » : facturé, reste à facturer, encaissé, liste des documents.
+
+ENVOI WHATSAPP / E-MAIL ET RELANCES (décembre 2026)
+  - Devis et factures : champs téléphone/WhatsApp et e-mail du client, bouton « Envoyer »
+    avec message prêt et PDF joint (partage du téléphone, ou WhatsApp Web / messagerie sur PC).
+  - Finances > Relances des impayés : factures en retard, jours de retard, reste dû, dernière
+    relance ; relance courtoise, relance ferme, mise en demeure. Historique noté sur la facture.
+
+SIGNATURE À L'ÉCRAN (décembre 2026)
+  - Devis : « Faire signer le client » (bon pour accord), signature au doigt, au stylet ou à la
+    souris ; le devis signé est marqué accepté. Avertissement si le devis change après signature.
+  - Technique > PV de réception des travaux : provisoire, définitive, partielle, levée des réserves ;
+    reprise des réserves ouvertes ; signatures maître d'ouvrage, entreprise, architecte/BET ; PDF.
+  - Rapports et comptes rendus : cadre de signatures.
+  - Correctif : le titre des documents PDF (devis, factures, bons de commande) s'affiche de nouveau.
+
+SYNCHRONISATION GOOGLE DRIVE / ONEDRIVE (décembre 2026)
+  - Administration > Synchronisation Drive / OneDrive : même mot de passe sur tous les appareils
+    (fichiers chiffrés AES-256), un nom par appareil.
+  - PC / Mac (Chrome, Edge) : choisir un dossier dans Google Drive ou OneDrive : automatique
+    toutes les 3 minutes. Téléphone : « Envoyer » (vers Drive) et « Recevoir » (depuis Drive).
+  - La modification la plus récente gagne ; les suppressions sont transmises. Entre SAMGO Pro et
+    SAMGO Chantier, seules les données de chantier circulent.
+
+MODE D'EMPLOI VERSION ORDINATEUR (décembre 2026)
+  - aide/ : PDF « -PC » au format paysage avec captures d'écran d'ordinateur (dossier aide/img-pc).
+  - Dans l'application (menu Aide), les captures d'ordinateur s'affichent sur grand écran, et un
+    bouton « Version ordinateur (PDF) » télécharge ce guide.
